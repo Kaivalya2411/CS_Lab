@@ -1,0 +1,34 @@
+{% extends "secure/base.html" %}
+{% block title %}Incident Response Playbook{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>INCIDENT RESPONSE PLAYBOOKS</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">Reference playbooks for common security incidents. Each follows the NIST IR lifecycle: Contain → Identify → Eradicate → Recover → Lessons Learned.</div>
+{% for pb in playbooks %}
+<div class="card">
+  <div class="card-header">
+    <div class="dot dot-{% if pb.severity=='CRITICAL' %}red{% else %}amber{% endif %}"></div>
+    <span class="card-title">{{ pb.name }}</span>
+    <span class="tag" style="margin-left:.5rem;background:{% if pb.severity=='CRITICAL' %}rgba(255,51,85,.15){% else %}rgba(255,183,0,.15){% endif %};color:{% if pb.severity=='CRITICAL' %}var(--red){% else %}var(--amber){% endif %};border:1px solid currentColor;font-size:.65rem;padding:.1rem .4rem;border-radius:2px">{{ pb.severity }}</span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <h3>Indicators of Compromise</h3>
+        {% for ioc in pb.indicators %}
+        <div style="padding:.3rem 0;border-bottom:1px solid var(--border);color:var(--dim);font-size:.82rem">⚠ {{ ioc }}</div>
+        {% endfor %}
+      </div>
+      <div>
+        <h3>Response Steps</h3>
+        {% for phase, action in pb.steps %}
+        <div style="display:flex;gap:.75rem;padding:.4rem 0;border-bottom:1px solid var(--border);align-items:flex-start">
+          <span class="tag" style="min-width:70px;text-align:center;font-size:.62rem;background:{% if phase=='CONTAIN' %}rgba(255,51,85,.15){% elif phase=='IDENTIFY' %}rgba(255,183,0,.15){% elif phase=='ERADICATE' %}rgba(0,170,255,.15){% elif phase=='RECOVER' %}rgba(0,255,136,.15){% else %}rgba(100,100,100,.15){% endif %};color:{% if phase=='CONTAIN' %}var(--red){% elif phase=='IDENTIFY' %}var(--amber){% elif phase=='ERADICATE' %}var(--blue){% elif phase=='RECOVER' %}var(--green){% else %}var(--dim){% endif %};border:1px solid currentColor;border-radius:2px;padding:.15rem .3rem">{{ phase }}</span>
+          <span style="color:var(--dim);font-size:.82rem">{{ action }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

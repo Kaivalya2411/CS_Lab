@@ -1,0 +1,95 @@
+{% extends "secure/base.html" %}
+{% block title %}Recon Simulator{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>RECON SIMULATOR</h1><span class="info-badge">SECURITY TOOL</span><span class="fix-badge" style="margin-left:.5rem">✓ SAFE TARGETS ONLY</span></div>
+<div class="alert alert-amber">For safety, only scans allowed targets: <code>localhost</code>, <code>127.0.0.1</code>, <code>scanme.nmap.org</code>. In real assessments, only scan systems you have written authorization for.</div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Reconnaissance Tool</span></div>
+    <div class="card-body">
+      <form method="POST" action="/recon">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label>TARGET</label>
+          <select name="target">
+            <option value="localhost">localhost</option>
+            <option value="127.0.0.1">127.0.0.1</option>
+            <option value="scanme.nmap.org">scanme.nmap.org (Nmap's test host)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>SCAN TYPE</label>
+          <select name="scan_type">
+            <option value="dns">DNS Lookup</option>
+            <option value="ports">Common Port Scan</option>
+            <option value="headers">HTTP Security Headers</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-green">RUN SCAN →</button>
+      </form>
+      {% if results %}
+      <hr>
+      {% if results.error %}<div class="alert alert-red">{{ results.error }}</div>
+      {% elif results.type == 'DNS Lookup' %}
+      <div class="code-block">Target: {{ results.target }}
+Resolved IP: {{ results.ip }}</div>
+      {% elif results.type == 'Port Scan' %}
+      <h3>Open Ports on {{ results.target }}</h3>
+      {% if results.open_ports %}
+      <table>
+        <tr><th>Port</th><th>Service</th><th>Risk Note</th></tr>
+        {% for p in results.open_ports %}
+        <tr>
+          <td style="color:var(--amber)">{{ p.port }}</td>
+          <td>{{ p.service }}</td>
+          <td style="color:var(--dim);font-size:.78rem">{% if p.port == 22 %}Ensure key-auth only, no root login{% elif p.port == 23 %}Telnet — unencrypted! Replace with SSH{% elif p.port == 3306 %}DB port exposed — should be internal only{% elif p.port == 3389 %}RDP — restrict to VPN/bastion only{% else %}Verify this should be public{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p>No common ports open.</p>{% endif %}
+      {% elif results.type == 'Header Analysis' %}
+      <h3>Security Headers on {{ results.target }}</h3>
+      <table>
+        <tr><th>Header</th><th>Value</th></tr>
+        {% for h, v in results.headers.items() %}
+        <tr>
+          <td style="font-size:.78rem">{{ h }}</td>
+          <td style="color:{% if v == '⚠ MISSING' %}var(--red){% else %}var(--green){% endif %};font-size:.78rem">{{ v }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recon Methodology (PTES / OWASP)</span></div>
+    <div class="card-body">
+      <div class="code-block" style="font-size:.75rem">1. PASSIVE RECON (no target contact)
+   whois domain.com
+   dig domain.com ANY
+   theHarvester -d domain.com -b google
+   Shodan: org:"Company Name"
+   crt.sh: %.domain.com  (cert transparency)
+
+2. ACTIVE RECON (authorized only)
+   nmap -sV -sC -p- target
+   nikto -h http://target
+   gobuster dir -u http://target -w wordlist
+
+3. VULNERABILITY SCANNING
+   nessus / openvas / nuclei
+   OWASP ZAP active scan
+   Burp Suite Pro scanner
+
+4. CLOUD RECON
+   AWS: aws s3 ls s3://bucket-name
+   GCP: gcloud compute instances list
+   ScoutSuite / Prowler for cloud audit
+
+5. OSINT
+   LinkedIn for org structure
+   Pastebin / GitHub for leaked creds
+   waybackmachine for old endpoints</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "secure/base.html" %}
+{% block title %}Hash Analyzer{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>HASH ANALYZER</h1><span class="info-badge">SECURITY TOOL</span></div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Compare Hashing Algorithms</span></div>
+    <div class="card-body">
+      <form method="POST" action="/hash-analyzer">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label>TEXT TO HASH</label><input type="text" name="text" placeholder="password123" value="{% if result %}{{ result.input }}{% endif %}"></div>
+        <button type="submit" class="btn btn-green">ANALYZE →</button>
+      </form>
+      {% if result %}
+      <hr>
+      {% set algos = [
+        ('MD5 (BROKEN)', result.md5, 'red', 'Crackable in milliseconds. Do NOT use for passwords.'),
+        ('SHA1 (BROKEN)', result.sha1, 'red', 'Cryptographically broken. Collision attacks exist.'),
+        ('SHA256 no salt (WEAK)', result.sha256, 'amber', 'Better but rainbow tables work on common passwords.'),
+        ('SHA256 + salt (OK)', result.sha256_salted, 'green', 'Salting prevents rainbow tables but still fast to brute-force.'),
+        ('PBKDF2 (RECOMMENDED)', result.pbkdf2[:32]+'...', 'green', '260,000 iterations + salt. Designed for password hashing.'),
+      ] %}
+      {% for name, val, cls, note in algos %}
+      <div style="margin-bottom:1rem">
+        <div style="color:{% if cls=='red' %}var(--red){% elif cls=='amber' %}var(--amber){% else %}var(--green){% endif %};font-size:.75rem;margin-bottom:.3rem">{{ name }}</div>
+        <div class="code-block {{ cls }}" style="font-size:.72rem;margin:0;word-break:break-all">{{ val }}</div>
+        <div style="color:var(--dim);font-size:.75rem;margin-top:.2rem">{{ note }}</div>
+      </div>
+      {% endfor %}
+      <div style="color:var(--dim);font-size:.75rem;margin-top:.5rem">Salt used: <span style="color:var(--green)">{{ result.salt }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Algorithm Comparison Chart</span></div>
+    <div class="card-body">
+      <table>
+        <tr><th>Algorithm</th><th>Speed</th><th>Safe for Passwords?</th><th>Status</th></tr>
+        <tr><td>MD5</td><td style="color:var(--red)">10B/sec (GPU)</td><td style="color:var(--red)">✗ NO</td><td style="color:var(--red)">BROKEN</td></tr>
+        <tr><td>SHA1</td><td style="color:var(--red)">5B/sec (GPU)</td><td style="color:var(--red)">✗ NO</td><td style="color:var(--red)">BROKEN</td></tr>
+        <tr><td>SHA256</td><td style="color:var(--amber)">1B/sec (GPU)</td><td style="color:var(--amber)">⚠ NOT ALONE</td><td style="color:var(--amber)">OK for integrity</td></tr>
+        <tr><td>bcrypt</td><td style="color:var(--green)">~100/sec</td><td style="color:var(--green)">✓ YES</td><td style="color:var(--green)">RECOMMENDED</td></tr>
+        <tr><td>Argon2id</td><td style="color:var(--green)">~50/sec</td><td style="color:var(--green)">✓ YES</td><td style="color:var(--green)">BEST (2023)</td></tr>
+        <tr><td>PBKDF2</td><td style="color:var(--green)">~1000/sec</td><td style="color:var(--green)">✓ YES</td><td style="color:var(--green)">RECOMMENDED</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

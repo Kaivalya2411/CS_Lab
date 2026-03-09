@@ -1,0 +1,100 @@
+{% extends "secure/base.html" %}
+{% block title %}OWASP Risk Calculator{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>OWASP RISK CALCULATOR</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">Based on the OWASP Risk Rating Methodology. Score Threat Agent factors (who attacks), Vulnerability factors (how easy to exploit), and Impact factors (what damage occurs). Produces a risk rating used in pentest reports and audit findings.</div>
+{% macro score_select(name, label, opts) %}
+<div class="form-group" style="margin-bottom:.6rem">
+  <label style="font-size:.75rem">{{ label }}</label>
+  <select name="{{ name }}" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:.4rem;width:100%;font-family:var(--mono);font-size:.8rem">
+    {% for val, desc in opts %}<option value="{{ val }}">{{ val }} — {{ desc }}</option>{% endfor %}
+  </select>
+</div>
+{% endmacro %}
+<form method="POST" action="/risk-calculator">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid-2" style="margin-bottom:1.5rem">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Threat Agent Factors (Likelihood)</span></div>
+      <div class="card-body">
+        {{ score_select('skill','Skill Level (attacker technical skill)',[(1,'No technical skill'),(3,'Some technical skill'),(5,'Advanced computer user'),(6,'Network/programming skills'),(9,'Security penetration skills')]) }}
+        {{ score_select('motive','Motive (reward for attack)',[(1,'Low or no reward'),(4,'Possible reward'),(9,'High reward')]) }}
+        {{ score_select('opportunity','Opportunity (resources required)',[(0,'Full access or expensive'),(4,'Special access or expensive'),(7,'Some access or resources required'),(9,'No access or resources required')]) }}
+        {{ score_select('size','Size (attacker group)',[(2,'Developer'),(4,'System administrator'),(5,'Intranet user'),(6,'Partner'),(8,'Authenticated user'),(9,'Anonymous internet user')]) }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Vulnerability Factors (Likelihood)</span></div>
+      <div class="card-body">
+        {{ score_select('discovery','Ease of Discovery',[(1,'Practically impossible'),(3,'Difficult'),(7,'Easy'),(9,'Automated tools available')]) }}
+        {{ score_select('exploit','Ease of Exploit',[(1,'Theoretical'),(3,'Difficult'),(5,'Normal'),(9,'Automated tools exist')]) }}
+        {{ score_select('awareness','Awareness (how well known)',[(1,'Unknown'),(4,'Hidden'),(6,'Obvious'),(9,'Public knowledge')]) }}
+        {{ score_select('detection','Intrusion Detection',[(1,'Active detection'),(3,'Logged and reviewed'),(8,'Logged without review'),(9,'Not logged')]) }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Technical Impact</span></div>
+      <div class="card-body">
+        {{ score_select('conf_loss','Loss of Confidentiality',[(2,'Minimal non-sensitive'),(6,'Minimal critical data'),(7,'Extensive non-sensitive'),(9,'All data disclosed')]) }}
+        {{ score_select('integ_loss','Loss of Integrity',[(1,'Minimal slightly corrupt'),(3,'Minimal seriously corrupt'),(5,'Extensive slightly corrupt'),(7,'Extensive seriously corrupt'),(9,'All data totally corrupt')]) }}
+        {{ score_select('avail_loss','Loss of Availability',[(1,'Minimal secondary'),(5,'Minimal primary'),(7,'Extensive secondary'),(9,'All primary services lost')]) }}
+        {{ score_select('account','Loss of Accountability',[(1,'Fully traceable'),(7,'Possibly traceable'),(9,'Completely anonymous')]) }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Business Impact</span></div>
+      <div class="card-body">
+        {{ score_select('financial','Financial Damage',[(1,'Less than cost to fix'),(3,'Minor effect on profit'),(7,'Significant financial damage'),(9,'Bankruptcy')]) }}
+        {{ score_select('reputation','Reputation Damage',[(1,'Minimal damage'),(4,'Loss of major accounts'),(5,'Loss of goodwill'),(9,'Brand damage')]) }}
+        {{ score_select('non_comply','Non-Compliance',[(2,'Minor violation'),(5,'Clear violation'),(7,'High profile violation')]) }}
+        {{ score_select('privacy','Privacy Violation',[(3,'One individual'),(5,'Hundreds of people'),(7,'Thousands of people'),(9,'Millions of people')]) }}
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <button type="submit" class="btn btn-green" style="padding:.8rem 3rem;font-size:1rem">CALCULATE RISK →</button>
+  </div>
+</form>
+{% if result %}
+{% if result.error %}<div class="alert alert-red" style="margin-top:1.5rem">{{ result.error }}</div>
+{% else %}
+<div class="grid-2" style="margin-top:2rem">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Risk Score Results</span></div>
+    <div class="card-body">
+      {% set ratings = [
+        ('Likelihood', result.likelihood, result.likelihood_rating),
+        ('Technical Impact', result.tech_impact, result.tech_rating),
+        ('Business Impact', result.biz_impact, result.biz_rating),
+        ('Overall Risk', result.overall, result.overall_rating),
+      ] %}
+      {% for label, score, rating in ratings %}
+      <div style="margin-bottom:1.25rem">
+        <div style="display:flex;justify-content:space-between;margin-bottom:.3rem">
+          <span style="font-size:.85rem;color:var(--text)">{{ label }}</span>
+          <span style="color:{% if rating=='CRITICAL' %}var(--red){% elif rating=='HIGH' %}var(--amber){% elif rating=='MEDIUM' %}#ffaa00{% else %}var(--blue){% endif %};font-size:.85rem;font-weight:bold">{{ rating }} ({{ score }}/9)</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ (score/9*100)|int }}%;background:{% if rating=='CRITICAL' %}var(--red){% elif rating=='HIGH' %}var(--amber){% elif rating=='MEDIUM' %}#ffaa00{% else %}var(--blue){% endif %}"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Risk Rating Guide</span></div>
+    <div class="card-body">
+      <table>
+        <tr><th>Score</th><th>Rating</th><th>Recommended Action</th></tr>
+        <tr><td>0–2.9</td><td style="color:var(--blue)">LOW</td><td style="font-size:.8rem">Note and fix in next sprint</td></tr>
+        <tr><td>3–5.9</td><td style="color:#ffaa00">MEDIUM</td><td style="font-size:.8rem">Fix within 30 days</td></tr>
+        <tr><td>6–8.9</td><td style="color:var(--amber)">HIGH</td><td style="font-size:.8rem">Fix within 7 days</td></tr>
+        <tr><td>9</td><td style="color:var(--red)">CRITICAL</td><td style="font-size:.8rem">Immediate fix — emergency patch</td></tr>
+      </table>
+      <div class="alert alert-blue" style="margin-top:1rem;font-size:.8rem">This calculator implements the <a href="https://owasp.org/www-community/OWASP_Risk_Rating_Methodology" target="_blank">OWASP Risk Rating Methodology</a> — reference this in pentest reports and security assessments.</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

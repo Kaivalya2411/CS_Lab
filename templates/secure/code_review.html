@@ -1,0 +1,310 @@
+{% extends "secure/base.html" %}
+{% block title %}Security Code Review{% endblock %}
+
+{% block extra_styles %}
+.lang-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: .6rem;
+  margin-bottom: 1.5rem;
+}
+.lang-btn {
+  padding: .55rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: .75rem;
+  letter-spacing: .04em;
+  cursor: pointer;
+  text-align: left;
+  transition: all .2s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lang-btn:hover  { border-color: var(--green); color: var(--green); background: rgba(0,255,136,.05); }
+.lang-btn.active { border-color: var(--green); color: var(--green); background: rgba(0,255,136,.1); }
+
+.sev-bar { display:flex; gap:.75rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+.sev-pill {
+  display: flex; align-items: center; gap: .4rem;
+  padding: .3rem .75rem;
+  border-radius: 20px;
+  font-size: .75rem;
+  border: 1px solid currentColor;
+}
+
+#search-box {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .88rem;
+  padding: .6rem .9rem;
+  border-radius: 3px;
+  outline: none;
+  margin-bottom: 1rem;
+  transition: border-color .2s;
+}
+#search-box:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,255,136,.1); }
+
+.check-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 3fr 90px 40px;
+  gap: .75rem;
+  align-items: start;
+  padding: .75rem .5rem;
+  border-bottom: 1px solid rgba(30,45,61,.5);
+  transition: background .15s;
+}
+.check-row:hover { background: rgba(255,255,255,.02); }
+.check-row.done  { opacity: .45; }
+.check-row.done .cr-name { text-decoration: line-through; }
+.check-row.hidden-row { display: none; }
+
+.cr-num   { color: var(--dim); font-size: .78rem; padding-top:.15rem; }
+.cr-name  { color: var(--text); font-size: .85rem; font-weight: 600; }
+.cr-desc  { color: var(--dim); font-size: .82rem; line-height: 1.55; }
+.cr-sev   { text-align: center; }
+.cr-check input[type=checkbox] {
+  width: 16px; height: 16px; cursor: pointer;
+  accent-color: var(--green);
+}
+
+.sev-tag {
+  display: inline-block;
+  font-size: .68rem;
+  padding: .15rem .45rem;
+  border-radius: 2px;
+  border: 1px solid currentColor;
+  letter-spacing: .05em;
+}
+
+.progress-wrap { margin-bottom: 1.5rem; }
+.progress-label { display:flex; justify-content:space-between; font-size:.78rem; color:var(--dim); margin-bottom:.35rem; }
+#progress-fill  { background: var(--green); }
+
+#no-results { display:none; color:var(--dim); font-size:.85rem; padding:2rem; text-align:center; }
+{% endblock %}
+
+{% block content %}
+<div style="margin:2rem 0 1rem">
+  <h1>SECURITY CODE REVIEW</h1>
+  <p style="color:var(--dim);font-size:.85rem;margin-top:.4rem">
+    214 checks across 12 languages &amp; stacks — use during PR reviews, pentests, or security interviews.
+  </p>
+</div>
+
+<!-- Language picker -->
+<div class="lang-grid" id="lang-grid">
+  {% for lang in languages %}
+  <button class="lang-btn {% if lang == selected_lang %}active{% endif %}"
+          onclick="switchLang('{{ lang }}')">
+    {{ lang }}
+  </button>
+  {% endfor %}
+</div>
+
+<!-- Hidden form for server-side fallback -->
+<form method="POST" action="/code-review" id="lang-form" style="display:none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="lang" id="lang-input" value="{{ selected_lang }}">
+</form>
+
+<!-- Severity summary -->
+<div class="sev-bar">
+  <span class="sev-pill" style="color:var(--red)">
+    <span id="cnt-critical">{{ counts.CRITICAL }}</span> CRITICAL
+  </span>
+  <span class="sev-pill" style="color:var(--amber)">
+    <span id="cnt-high">{{ counts.HIGH }}</span> HIGH
+  </span>
+  <span class="sev-pill" style="color:var(--blue)">
+    <span id="cnt-medium">{{ counts.MEDIUM }}</span> MEDIUM
+  </span>
+  <span class="sev-pill" style="color:var(--dim);margin-left:auto">
+    <span id="cnt-total">{{ checklist|length }}</span> TOTAL
+  </span>
+
+  <!-- Severity filter -->
+  <select id="sev-filter" onchange="filterRows()"
+    style="background:var(--bg);border:1px solid var(--border);color:var(--text);
+           font-family:var(--mono);font-size:.78rem;padding:.3rem .6rem;border-radius:3px;cursor:pointer">
+    <option value="ALL">All Severities</option>
+    <option value="CRITICAL">Critical only</option>
+    <option value="HIGH">High only</option>
+    <option value="MEDIUM">Medium only</option>
+  </select>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>REVIEW PROGRESS</span>
+    <span id="progress-text">0 / {{ checklist|length }} checked</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- Search -->
+<input type="text" id="search-box" placeholder="🔍  Search checks..." oninput="filterRows()">
+
+<!-- Checklist table -->
+<div class="card">
+  <div class="card-header">
+    <div class="dot dot-green"></div>
+    <span class="card-title" id="lang-label">{{ selected_lang }} — Security Review Checklist</span>
+    <span style="margin-left:auto;font-size:.72rem;color:var(--dim)">
+      <label style="cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;margin:0">
+        <input type="checkbox" id="hide-done" onchange="filterRows()" style="accent-color:var(--green)">
+        Hide completed
+      </label>
+    </span>
+  </div>
+  <div style="padding:0">
+    <div style="display:grid;grid-template-columns:32px 1fr 3fr 90px 40px;gap:.75rem;
+                padding:.5rem .5rem;background:var(--border);font-size:.72rem;color:var(--dim);letter-spacing:.05em">
+      <div>#</div><div>CHECK</div><div>WHAT TO LOOK FOR</div><div style="text-align:center">SEVERITY</div><div>✓</div>
+    </div>
+
+    <div id="checklist-body">
+    {% for check, detail, sev in checklist %}
+    {% set sev_class = 'sev-critical' if sev=='CRITICAL' else ('sev-high' if sev=='HIGH' else 'sev-medium') %}
+    {% set sev_color = 'var(--red)' if sev=='CRITICAL' else ('var(--amber)' if sev=='HIGH' else 'var(--blue)') %}
+    <div class="check-row" data-sev="{{ sev }}" data-idx="{{ loop.index }}">
+      <div class="cr-num">{{ loop.index }}</div>
+      <div class="cr-name">{{ check }}</div>
+      <div class="cr-desc">{{ detail }}</div>
+      <div class="cr-sev">
+        <span class="sev-tag {{ sev_class }}" style="color:{{ sev_color }}">{{ sev }}</span>
+      </div>
+      <div class="cr-check">
+        <input type="checkbox" onchange="updateProgress(this)" title="Mark as reviewed">
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+
+    <div id="no-results">No checks match your filter.</div>
+  </div>
+</div>
+
+<!-- Quick actions -->
+<div style="display:flex;gap:.75rem;margin-top:1rem;flex-wrap:wrap">
+  <button class="btn btn-green" onclick="checkAll()">✓ Check All Visible</button>
+  <button class="btn btn-red"   onclick="clearAll()">✗ Clear All</button>
+  <button class="btn btn-amber" onclick="exportChecklist()">⬇ Export Checked</button>
+  <button class="btn btn-blue"  onclick="copyAll()">📋 Copy Findings</button>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let currentLang = "{{ selected_lang }}";
+
+// ── Language switch (AJAX-style via form submit) ────────────────────────
+function switchLang(lang) {
+  document.getElementById('lang-input').value = lang;
+  document.getElementById('lang-form').submit();
+}
+
+// ── Progress tracking ──────────────────────────────────────────────────
+function updateProgress(cb) {
+  const rows  = document.querySelectorAll('.check-row');
+  const done  = document.querySelectorAll('.check-row input:checked').length;
+  const total = rows.length;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('progress-fill').style.width  = pct + '%';
+  document.getElementById('progress-text').textContent  = done + ' / ' + total + ' checked';
+  // Toggle strike-through class
+  if (cb) cb.closest('.check-row').classList.toggle('done', cb.checked);
+  filterRows(); // re-apply hide-done filter
+}
+
+// ── Filter ─────────────────────────────────────────────────────────────
+function filterRows() {
+  const q        = document.getElementById('search-box').value.toLowerCase();
+  const sevFilter= document.getElementById('sev-filter').value;
+  const hideDone = document.getElementById('hide-done').checked;
+  const rows     = document.querySelectorAll('.check-row');
+  let visible    = 0;
+
+  rows.forEach(row => {
+    const name    = row.querySelector('.cr-name').textContent.toLowerCase();
+    const desc    = row.querySelector('.cr-desc').textContent.toLowerCase();
+    const sev     = row.dataset.sev;
+    const checked = row.querySelector('input').checked;
+
+    const matchQ   = !q || name.includes(q) || desc.includes(q);
+    const matchSev = sevFilter === 'ALL' || sev === sevFilter;
+    const matchDone= !hideDone || !checked;
+
+    const show = matchQ && matchSev && matchDone;
+    row.classList.toggle('hidden-row', !show);
+    if (show) visible++;
+  });
+
+  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+}
+
+// ── Bulk actions ───────────────────────────────────────────────────────
+function checkAll() {
+  document.querySelectorAll('.check-row:not(.hidden-row) input').forEach(cb => {
+    cb.checked = true;
+    cb.closest('.check-row').classList.add('done');
+  });
+  updateProgress(null);
+}
+
+function clearAll() {
+  document.querySelectorAll('.check-row input').forEach(cb => {
+    cb.checked = false;
+    cb.closest('.check-row').classList.remove('done');
+  });
+  updateProgress(null);
+}
+
+function exportChecklist() {
+  const checked = [];
+  document.querySelectorAll('.check-row').forEach(row => {
+    if (row.querySelector('input').checked) {
+      const name = row.querySelector('.cr-name').textContent.trim();
+      const desc = row.querySelector('.cr-desc').textContent.trim();
+      const sev  = row.dataset.sev;
+      checked.push(`[${sev}] ${name}: ${desc}`);
+    }
+  });
+  if (!checked.length) { alert('No checks are marked complete yet.'); return; }
+  const blob = new Blob([
+    `Security Code Review — ${currentLang}\nChecked ${checked.length} items\n\n` +
+    checked.join('\n\n')
+  ], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'code-review-' + currentLang.replace(/[\s/]+/g,'-').toLowerCase() + '.txt';
+  a.click();
+}
+
+function copyAll() {
+  const rows = document.querySelectorAll('.check-row:not(.hidden-row)');
+  const lines = [];
+  rows.forEach(row => {
+    const done = row.querySelector('input').checked ? '✓' : '○';
+    const sev  = row.dataset.sev;
+    const name = row.querySelector('.cr-name').textContent.trim();
+    const desc = row.querySelector('.cr-desc').textContent.trim();
+    lines.push(`${done} [${sev}] ${name}\n   ${desc}`);
+  });
+  navigator.clipboard.writeText(lines.join('\n\n')).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+</script>
+{% endblock %}

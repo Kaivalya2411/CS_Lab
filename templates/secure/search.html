@@ -1,0 +1,30 @@
+{% extends "secure/base.html" %}
+{% block title %}Search — Secure{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>SECURE SEARCH</h1><span class="fix-badge">✓ PARAMETERIZED QUERY</span></div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header"><div class="dot dot-green"></div><span class="card-title">GET /search — safe</span></div>
+  <div class="card-body">
+    <form method="GET" action="/search" style="display:flex;gap:1rem">
+      <input type="text" name="q" value="{{ query }}" placeholder="Search notes..." style="flex:1">
+      <button type="submit" class="btn btn-green">SEARCH</button>
+    </form>
+    {% if results %}
+    <table style="margin-top:1rem">
+      <tr><th>ID</th><th>Title</th><th>Content</th></tr>
+      {% for r in results %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}
+    </table>
+    {% elif query %}<p style="margin-top:1rem">No results for "{{ query }}"</p>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">Why SQLi fails here</span></div>
+  <div class="card-body">
+    <div class="code-block">conn.execute(
+    "SELECT id,title,content FROM notes WHERE content LIKE ? AND is_private=0",
+    (f'%{query}%',)   ← treated as data, never as SQL
+)</div>
+    <p>Try <code>' UNION SELECT * FROM users--</code> — it searches for that literal string. No error, no data leak.</p>
+  </div>
+</div>
+{% endblock %}

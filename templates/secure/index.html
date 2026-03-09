@@ -1,0 +1,150 @@
+{% extends "secure/base.html" %}
+{% block title %}OWASP VulnLab — Secure{% endblock %}
+{% block content %}
+<div style="margin:3rem 0 2rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// OWASP TOP 10 — SECURE REFERENCE IMPLEMENTATION</div>
+  <h1 style="font-size:2rem;margin-bottom:.5rem">SECURE<br>REFERENCE LAB</h1>
+  <p style="color:var(--green);font-size:.8rem;letter-spacing:.1em">✓ ALL VULNERABILITIES PATCHED — COMPARE WITH PORT 5000</p>
+</div>
+<div class="alert alert-green">This is the <strong>secure version</strong> (port 5001). Every vulnerability from port 5000 is fixed. Use <a href="/compare">Compare</a> to see the code differences side by side.</div>
+<div class="grid-3" style="margin-bottom:2rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">sql_injection.fix</span></div>
+    <div class="card-body"><span class="fix-badge">✓ FIXED</span><h3 style="margin-top:.75rem">SQL Injection</h3>
+      <p>Parameterized queries — input can never alter SQL syntax.</p>
+      <div class="code-block" style="font-size:.75rem">conn.execute("SELECT * FROM users WHERE username=?", (username,))</div>
+      <a href="/login" class="btn btn-green" style="font-size:.75rem">Test Login</a></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">xss.fix</span></div>
+    <div class="card-body"><span class="fix-badge">✓ FIXED</span><h3 style="margin-top:.75rem">XSS</h3>
+      <p>html.escape() on all input. Jinja2 auto-escaping. CSP header set.</p>
+      <div class="code-block" style="font-size:.75rem">text = html.escape(request.form.get('text','')[:500])</div>
+      <a href="/comment" class="btn btn-green" style="font-size:.75rem">Test Comments</a></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">broken_auth.fix</span></div>
+    <div class="card-body"><span class="fix-badge">✓ FIXED</span><h3 style="margin-top:.75rem">Broken Auth</h3>
+      <p>PBKDF2 hashing, rate limiting, session regeneration, DB role re-validation.</p>
+      <div class="code-block" style="font-size:.75rem">hashlib.pbkdf2_hmac('sha256', pw, salt, 260000)</div>
+      <a href="/login" class="btn btn-green" style="font-size:.75rem">Test Auth</a></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">idor.fix</span></div>
+    <div class="card-body"><span class="fix-badge">✓ FIXED</span><h3 style="margin-top:.75rem">IDOR</h3>
+      <p>Ownership enforced on every object. Attempts logged to audit trail.</p>
+      <div class="code-block" style="font-size:.75rem">if note['user_id'] != session['user_id']:
+    abort(403)</div>
+      <a href="/note/1" class="btn btn-green" style="font-size:.75rem">Test Notes</a></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">misconfig.fix</span></div>
+    <div class="card-body"><span class="fix-badge">✓ FIXED</span><h3 style="margin-top:.75rem">Misconfiguration</h3>
+      <p>Debug off. Random secret key. /config /debug /backup removed. Security headers on all responses.</p>
+      <a href="/security-headers" class="btn btn-green" style="font-size:.75rem">View Headers</a></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-blue"></div><span class="card-title">new_features.txt</span></div>
+    <div class="card-body"><span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Extra Features</h3>
+      <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem">
+        <a href="/security-headers" class="btn btn-blue" style="font-size:.75rem">🛡 Security Headers</a>
+        <a href="/password-checker" class="btn btn-blue" style="font-size:.75rem">🔑 Password Checker</a>
+        <a href="/compare" class="btn btn-blue" style="font-size:.75rem">⚖ Code Compare</a>
+        <a href="/audit-log" class="btn btn-blue" style="font-size:.75rem">📋 Audit Log (admin)</a>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">secure_credentials.txt</span></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div><h3>Test Credentials</h3>
+        <table>
+          <tr><th>User</th><th>Password</th><th>Role</th></tr>
+          <tr><td>admin</td><td>Admin$ecure!99</td><td style="color:var(--amber)">admin</td></tr>
+          <tr><td>alice</td><td>Alice$ecure!77</td><td style="color:var(--blue)">user</td></tr>
+          <tr><td>bob</td><td>Bob$ecure!55</td><td style="color:var(--blue)">user</td></tr>
+        </table>
+      </div>
+      <div><h3>Key Differences from Port 5000</h3>
+        <p>✓ Passwords hashed (not plain text)<br>✓ No SSN or credit card stored<br>✓ CSRF tokens on all forms<br>✓ Rate limiting on login<br>✓ Audit log for every action<br>✓ Security headers on all responses</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{# Security tools section #}
+<h2 style="font-family:var(--display);color:var(--amber);margin:2rem 0 1rem;letter-spacing:.08em">SECURITY ENGINEERING TOOLS</h2>
+<div class="grid-3">
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">jwt_analyzer.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">JWT Analyzer</h3>
+    <p>Decode any JWT, detect alg:none, weak secrets, missing claims, privilege escalation risks.</p>
+    <a href="/jwt-analyzer" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">hash_analyzer.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Hash Analyzer</h3>
+    <p>Side-by-side comparison of MD5/SHA1/SHA256/PBKDF2. Shows crackability and why algorithm choice matters.</p>
+    <a href="/hash-analyzer" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">encryption.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Encryption Playground</h3>
+    <p>XOR vs ROT13 vs Base64 vs AES-256. Understand what counts as real encryption.</p>
+    <a href="/encryption" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">cve_lookup.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">CVE Lookup</h3>
+    <p>Search Log4Shell, EternalBlue, ProxyLogon, Zerologon and more with CVSS scores and fixes.</p>
+    <a href="/cve-lookup" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">cloud_security.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Cloud Security Checklist</h3>
+    <p>AWS, Azure, GCP and universal controls for security audits and architecture reviews.</p>
+    <a href="/cloud-security" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">ir_playbook.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">IR Playbooks</h3>
+    <p>Incident response runbooks for SQLi, credential compromise, S3 exposure, ransomware.</p>
+    <a href="/incident-response" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">recon.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Recon Simulator</h3>
+    <p>DNS lookup, port scan, HTTP header analysis on safe targets. PTES methodology guide.</p>
+    <a href="/recon" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+</div>
+
+<h2 style="font-family:var(--display);color:var(--amber);margin:2rem 0 1rem;letter-spacing:.08em">SECURITY AUDITOR TOOLKIT</h2>
+<div class="grid-3">
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">stride_threat_model.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">STRIDE Threat Modeler</h3>
+    <p>Interactive threat modeling using STRIDE. Select a component, identify threats, auto-generate controls and findings for each category.</p>
+    <a href="/threat-model" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">owasp_risk_calc.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">OWASP Risk Calculator</h3>
+    <p>Full OWASP Risk Rating Methodology — score likelihood, technical impact, and business impact. Generates risk ratings for pentest findings.</p>
+    <a href="/risk-calculator" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">compliance_mapper.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Compliance Mapper</h3>
+    <p>Maps OWASP findings to NIST SP 800-53, ISO 27001:2022, SOC 2, PCI-DSS v4, and OWASP ASVS control requirements.</p>
+    <a href="/compliance" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">code_review.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Security Code Review</h3>
+    <p>Language-specific checklists for Python/Flask, JavaScript/Node.js, and IaC. Critical/High/Medium severity items for every common weakness.</p>
+    <a href="/code-review" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">secure_api_lab.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Secure API Lab</h3>
+    <p>Working REST API with token auth, BOLA prevention, and mass assignment blocking. Compare with port 5000's vulnerable API.</p>
+    <a href="/api-lab" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+  <div class="card"><div class="card-header"><div class="dot dot-blue"></div><span class="card-title">pentest_report.tool</span></div><div class="card-body">
+    <span class="info-badge">NEW</span><h3 style="margin-top:.75rem">Pentest Report Generator</h3>
+    <p>Generate a professional penetration testing report with executive summary, CVSS-scored findings, and remediation recommendations. Print to PDF.</p>
+    <a href="/pentest-report" class="btn btn-blue" style="font-size:.78rem">Open Tool</a>
+  </div></div>
+</div>

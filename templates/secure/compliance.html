@@ -1,0 +1,57 @@
+{% extends "secure/base.html" %}
+{% block title %}Compliance Mapper{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>COMPLIANCE MAPPER</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">Maps OWASP vulnerability findings to control requirements across NIST SP 800-53, ISO 27001:2022, SOC 2, PCI-DSS v4, and OWASP ASVS. Essential for security auditors writing compliance reports.</div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Select Vulnerabilities Found</span></div>
+  <div class="card-body">
+    <form method="POST" action="/compliance">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1.25rem">
+        {% for v in compliance_map.keys() %}
+        <label style="display:flex;align-items:center;gap:.5rem;padding:.5rem;border:1px solid var(--border);border-radius:3px;cursor:pointer;{% if v in selected %}border-color:var(--green);background:rgba(0,255,136,.05){% endif %}">
+          <input type="checkbox" name="vulns" value="{{ v }}" {% if v in selected %}checked{% endif %} style="width:auto">
+          <span style="font-size:.82rem">{{ v }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-green">MAP TO FRAMEWORKS →</button>
+    </form>
+  </div>
+</div>
+{% if results %}
+{% for vuln, frameworks in results.items() %}
+<div class="card">
+  <div class="card-header"><div class="dot dot-red"></div><span class="card-title">{{ vuln }}</span></div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem">
+      {% for fw, controls in frameworks.items() %}
+      <div>
+        <h3 style="font-size:.8rem;color:var(--blue)">{{ fw }}</h3>
+        {% for c in controls %}
+        <div style="font-size:.78rem;color:var(--dim);padding:.25rem 0;border-bottom:1px solid var(--border)">→ {{ c }}</div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+<div class="card">
+  <div class="card-header"><span class="card-title">Compliance Report Language</span></div>
+  <div class="card-body">
+    <div class="code-block" style="font-size:.8rem">Finding: {{ results.keys()|list|join(', ') }}
+
+Regulatory Impact:
+{% for vuln, fws in results.items() %}
+• {{ vuln }}:
+{% for fw, ctrls in fws.items() %}  - {{ fw }}: {{ ctrls|join(', ') }}
+{% endfor %}{% endfor %}
+Recommendation: Remediate findings to achieve compliance with the above
+controls. Retest within 30 days and document evidence of remediation for
+auditor review.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "secure/base.html" %}
+{% block title %}JWT Analyzer{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>JWT ANALYZER</h1><span class="info-badge">SECURITY TOOL</span><span class="fix-badge" style="margin-left:.5rem">✓ SECURE JWT GUIDE</span></div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Decode & Analyze Any JWT</span></div>
+    <div class="card-body">
+      <form method="POST" action="/jwt-analyzer">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label>PASTE JWT TOKEN</label><textarea name="token" rows="5" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea></div>
+        <button type="submit" class="btn btn-green">ANALYZE →</button>
+      </form>
+      {% if result %}
+      {% if result.error %}<div class="alert alert-red">{{ result.error }}</div>
+      {% else %}
+      <hr>
+      <h3>Header</h3><div class="code-block blue">{{ result.header }}</div>
+      <h3>Payload</h3><div class="code-block">{{ result.payload }}</div>
+      <h3>Signature (truncated)</h3><div class="code-block" style="font-size:.75rem">{{ result.raw_sig }}</div>
+      {% if result.issues %}
+      <h3>Security Issues Found</h3>
+      {% for issue in result.issues %}
+      <div class="alert {% if issue.sev=='CRITICAL' %}alert-red{% elif issue.sev=='HIGH' %}alert-red{% elif issue.sev=='WARN' %}alert-amber{% else %}alert-blue{% endif %}" style="margin:.4rem 0">
+        <strong>{{ issue.sev }}:</strong> {{ issue.msg }}
+      </div>
+      {% endfor %}
+      {% else %}<div class="alert alert-green">No obvious issues detected.</div>{% endif %}
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Secure JWT Best Practices</span></div>
+    <div class="card-body">
+      <div class="code-block" style="font-size:.75rem"># ✓ Use RS256 (asymmetric) for production
+# ✓ Always include exp claim (short TTL)
+# ✓ Always validate algorithm server-side
+# ✓ Use strong random secret (≥256 bits)
+# ✓ Include iat and jti for replay prevention
+# ✓ Re-validate role/permissions from DB
+
+import jwt, secrets
+SECRET = secrets.token_hex(32)  # 256 bits
+
+payload = {
+    "sub": user_id,
+    "role": user_role,
+    "iat": time.time(),
+    "exp": time.time() + 900,    # 15 min
+    "jti": secrets.token_hex(8)  # unique ID
+}
+token = jwt.encode(payload, SECRET, algorithm="HS256")
+
+# Verify — always specify algorithms!
+data = jwt.decode(token, SECRET,
+    algorithms=["HS256"])  # never ["none"]!</div>
+      <div class="alert alert-blue" style="margin-top:1rem;font-size:.8rem">Generate a test JWT from the <a href="http://localhost:5000/jwt-login">vulnerable app (port 5000)</a> then paste it here to see its weaknesses.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

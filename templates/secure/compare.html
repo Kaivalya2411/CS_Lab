@@ -1,0 +1,78 @@
+{% extends "secure/base.html" %}
+{% block title %}Compare — Vulnerable vs Secure{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>CODE COMPARISON</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">Side-by-side: vulnerable code (port 5000) vs secure code (port 5001).</div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">SQL Injection — Login Query</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE (port 5000)</div><div class="code-block red" style="font-size:.75rem">query = f"SELECT * FROM users
+  WHERE username = '{username}'
+  AND password = '{password}'"</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE (port 5001)</div><div class="code-block" style="font-size:.75rem">user = conn.execute(
+  "SELECT * FROM users WHERE username=?",
+  (username,)
+).fetchone()</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">Password Storage</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem"># Plain text in database
+(1, 'admin', 'admin123', ...)</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem"># PBKDF2 + random salt
+hashlib.pbkdf2_hmac(
+  'sha256', pw.encode(),
+  salt.encode(), 260000
+)</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">Secret Key</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem">app.secret_key = "secret123"</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem">app.secret_key = (
+  os.environ.get('SECRET_KEY')
+  or secrets.token_hex(32)
+)</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">IDOR — Object Access</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem"># No ownership check
+note = conn.execute(
+  "SELECT * FROM notes WHERE id=?",
+  (note_id,)
+).fetchone()
+# Anyone reads anything!</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem">note = conn.execute(...).fetchone()
+if (note['is_private'] and
+    note['user_id'] != session['user_id']):
+    log_audit(..., 'IDOR_BLOCKED')
+    abort(403)</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">XSS — Comment Rendering</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem">{# | safe disables escaping! #}
+{% raw %}{{ comment.text | safe }}{% endraw %}</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem"># Escape on input
+text = html.escape(form_text[:500])
+# Auto-escaped on output
+{% raw %}{{ comment.text }}{% endraw %}</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">Exposed Endpoints</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem">GET /config  → secret key + env vars
+GET /debug   → app internals + sessions
+GET /backup  → raw SQLite DB download
+DEBUG = True → interactive debugger</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem">DEBUG = False
+# /config, /debug, /backup
+# → REMOVED ENTIRELY
+# Security headers on all responses</div></div>
+</div></div></div>
+
+<div class="card"><div class="card-header"><div class="dot dot-red"></div><div class="dot dot-green"></div><span class="card-title">Rate Limiting & CSRF</span></div><div class="card-body"><div class="grid-2">
+  <div><div style="color:var(--red);font-size:.75rem;margin-bottom:.4rem">✗ VULNERABLE</div><div class="code-block red" style="font-size:.75rem"># No rate limiting — brute force freely
+# No CSRF tokens — any site can POST</div></div>
+  <div><div style="color:var(--green);font-size:.75rem;margin-bottom:.4rem">✓ SECURE</div><div class="code-block" style="font-size:.75rem"># 5 attempts → 15min lockout
+if is_rate_limited(ip): abort(429)
+# CSRF token on every form
+if not validate_csrf(token): abort(403)</div></div>
+</div></div></div>
+
+{% endblock %}

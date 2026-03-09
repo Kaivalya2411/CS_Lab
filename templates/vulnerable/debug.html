@@ -1,0 +1,17 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}Debug — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// VULNERABILITY MODULE 05</div>
+  <h1>DEBUG INFO</h1><span class="vuln-badge">SECURITY MISCONFIGURATION</span>
+</div>
+<div class="alert alert-red">This endpoint exposes application internals, file paths, loaded modules, and active session data to any visitor.</div>
+<div class="grid-2">
+  {% for key, value in info.items() %}
+  <div class="card">
+    <div class="card-header"><span class="card-title">{{ key }}</span></div>
+    <div class="card-body"><div class="code-block" style="max-height:200px;overflow-y:auto">{{ value }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

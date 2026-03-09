@@ -1,0 +1,29 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}User Profile — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// VULNERABILITY MODULE 04</div>
+  <h1>USER PROFILE</h1><span class="vuln-badge">IDOR — PII EXPOSURE</span>
+</div>
+<div class="alert alert-red">Full user record returned with no authorization check — including SSN and credit card.</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">GET /user/{{ profile.id }}</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>Field</th><th>Value</th></tr>
+      <tr><td>id</td><td>{{ profile.id }}</td></tr>
+      <tr><td>username</td><td>{{ profile.username }}</td></tr>
+      <tr><td>password</td><td style="color:var(--red)">{{ profile.password }}</td></tr>
+      <tr><td>email</td><td>{{ profile.email }}</td></tr>
+      <tr><td>role</td><td style="color:var(--blue)">{{ profile.role }}</td></tr>
+      <tr><td>ssn</td><td style="color:var(--amber)">{{ profile.ssn }}</td></tr>
+      <tr><td>credit_card</td><td style="color:var(--amber)">{{ profile.credit_card }}</td></tr>
+    </table>
+  </div>
+</div>
+<div style="margin-top:1rem;display:flex;gap:.75rem">
+  <a href="/user/1" class="btn btn-red">User 1 (Admin)</a>
+  <a href="/user/2" class="btn btn-amber">User 2 (Alice)</a>
+  <a href="/user/3" class="btn btn-amber">User 3 (Bob)</a>
+</div>
+{% endblock %}

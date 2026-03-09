@@ -1,0 +1,15 @@
+{% extends "secure/base.html" %}
+{% block title %}Note {{ note.id }} — Secure{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>NOTE #{{ note.id }}</h1><span class="fix-badge">✓ IDOR PROTECTED</span></div>
+<div class="alert alert-green">Access granted — this note belongs to you or is public.</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">GET /note/{{ note.id }}</span></div>
+  <div class="card-body">
+    <h2>{{ note.title }}</h2>
+    <p style="color:var(--text);margin-top:.5rem">{{ note.content }}</p>
+    <hr><p style="font-size:.8rem">private: <span style="color:{% if note.is_private %}var(--amber){% else %}var(--green){% endif %}">{{ note.is_private }}</span></p>
+  </div>
+</div>
+<div class="alert alert-blue" style="margin-top:1rem;font-size:.8rem">Try <a href="/note/1">/note/1</a>, <a href="/note/2">/note/2</a>, <a href="/note/3">/note/3</a> — you can only view your own private notes.</div>
+{% endblock %}

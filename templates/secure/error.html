@@ -1,0 +1,10 @@
+{% extends "secure/base.html" %}
+{% block title %}{{ code }} — Secure{% endblock %}
+{% block content %}
+<div style="max-width:500px;margin:4rem auto;text-align:center">
+  <h1 style="color:var(--red);font-size:3rem">{{ code }}</h1>
+  <p style="color:var(--text);margin:1rem 0">{{ msg }}</p>
+  {% if code == 403 %}<div class="alert alert-green" style="text-align:left;margin:1.5rem 0;font-size:.8rem">✓ Access control worked. This attempt was logged to the audit trail.</div>{% endif %}
+  <a href="/" class="btn btn-green">← Back to Lab</a>
+</div>
+{% endblock %}

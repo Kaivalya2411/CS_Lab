@@ -1,0 +1,28 @@
+{% extends "secure/base.html" %}
+{% block title %}Login — Secure{% endblock %}
+{% block content %}
+<div style="max-width:500px;margin:3rem auto">
+  <div style="text-align:center;margin-bottom:2rem">
+    <h1>SECURE LOGIN</h1>
+    <div style="margin-top:.5rem;display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap">
+      <span class="fix-badge">✓ PARAMETERIZED SQL</span><span class="fix-badge">✓ PBKDF2</span>
+      <span class="fix-badge">✓ RATE LIMITED</span><span class="fix-badge">✓ CSRF</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">POST /login — secure</span></div>
+    <div class="card-body">
+      {% if locked_mins %}<div class="alert alert-red">🔒 Locked for {{ locked_mins }} more minute(s). Too many failed attempts.</div>
+      {% elif error %}<div class="alert alert-red">{{ error }}</div>{% endif %}
+      <form method="POST" action="/login">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label>USERNAME</label><input type="text" name="username" placeholder="username" autocomplete="off"></div>
+        <div class="form-group"><label>PASSWORD</label><input type="password" name="password" placeholder="password"></div>
+        <button type="submit" class="btn btn-green" style="width:100%">LOGIN →</button>
+      </form>
+      <hr>
+      <div class="alert alert-blue" style="font-size:.8rem">Try <code>' OR '1'='1' --</code> — it fails safely. After 5 wrong attempts the IP is locked for 15 minutes.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

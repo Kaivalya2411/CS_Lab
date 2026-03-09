@@ -1,0 +1,176 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}OWASP VulnLab — Vulnerable{% endblock %}
+{% block content %}
+<div style="margin:3rem 0 2rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// OWASP TOP 10 TRAINING ENVIRONMENT</div>
+  <h1 style="font-size:2rem;margin-bottom:.5rem">VULNERABILITY<br>RESEARCH LAB</h1>
+  <p style="color:var(--red);font-size:.8rem;letter-spacing:.1em">⚠ INTENTIONALLY INSECURE — FOR EDUCATIONAL USE ONLY ⚠</p>
+</div>
+<div class="alert alert-amber" style="margin-bottom:2rem">
+  This application contains <strong>intentional security vulnerabilities</strong> for hands-on security training. Never deploy on a public server.
+</div>
+<div class="grid-2" style="margin-bottom:2rem">
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">01_sql_injection.vuln</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">A03 — INJECTION</span>
+      <h3 style="margin-top:.75rem">SQL Injection</h3>
+      <p>User input directly interpolated into SQL queries without sanitization.</p>
+      <div class="code-block red">username: ' OR '1'='1' --
+password: anything
+→ Bypasses authentication entirely</div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <a href="/login" class="btn btn-red">Test Login SQLi</a>
+        <a href="/search?q=test" class="btn btn-amber">Test Search SQLi</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">02_xss.vuln</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">A03 — XSS</span>
+      <h3 style="margin-top:.75rem">Cross-Site Scripting</h3>
+      <p>User-supplied content rendered as raw HTML, allowing malicious script injection.</p>
+      <div class="code-block red">&lt;script&gt;alert(document.cookie)&lt;/script&gt;
+→ Steals session cookies, redirects users</div>
+      <div style="display:flex;gap:.75rem">
+        <a href="/comment" class="btn btn-red">Test XSS</a>
+        <a href="/comment?msg=&lt;b&gt;reflected&lt;/b&gt;" class="btn btn-amber">Reflected XSS</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">03_broken_auth.vuln</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">A07 — BROKEN AUTH</span>
+      <h3 style="margin-top:.75rem">Broken Authentication</h3>
+      <p>Weak secret key, plain-text passwords, no rate limiting, no account lockout.</p>
+      <div class="code-block red">flask-unsign --sign \
+  --cookie "{'user_id':1,'user':{'role':'admin'}}" \
+  --secret secret123</div>
+      <a href="/login" class="btn btn-red">Test Auth</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">04_idor.vuln</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">A01 — BROKEN ACCESS</span>
+      <h3 style="margin-top:.75rem">IDOR</h3>
+      <p>Object IDs exposed in URLs with no ownership validation.</p>
+      <div class="code-block red">GET /note/1  → reads admin's secret note
+GET /user/1  → exposes SSN + credit card</div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <a href="/note/1" class="btn btn-red">Test /note/1</a>
+        <a href="/user/1" class="btn btn-amber">Test /user/1</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">05_misconfig.vuln</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">A05 — MISCONFIGURATION</span>
+      <h3 style="margin-top:.75rem">Security Misconfiguration</h3>
+      <p>Debug mode enabled, secret key hardcoded, sensitive endpoints publicly accessible.</p>
+      <div class="code-block red">GET /config  → exposes SECRET_KEY + env vars
+GET /debug   → exposes app internals
+GET /backup  → downloads raw SQLite database</div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <a href="/config" class="btn btn-red">View /config</a>
+        <a href="/debug" class="btn btn-amber">View /debug</a>
+        <a href="/backup" class="btn btn-red">Download DB</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">test_credentials.txt</span></div>
+    <div class="card-body">
+      <span class="vuln-badge">TEST DATA</span>
+      <h3 style="margin-top:.75rem">Lab Credentials</h3>
+      <p>Passwords stored in plain text in the database.</p>
+      <table>
+        <tr><th>User</th><th>Password</th><th>Role</th></tr>
+        <tr><td>admin</td><td>admin123</td><td style="color:var(--red)">admin</td></tr>
+        <tr><td>alice</td><td>password1</td><td style="color:var(--blue)">user</td></tr>
+        <tr><td>bob</td><td>bob123</td><td style="color:var(--blue)">user</td></tr>
+        <tr><td>charlie</td><td>letmein</td><td style="color:var(--blue)">user</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="card">
+  <div class="card-header"><div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div><span class="card-title">testing_guide.md — OWASP ZAP &amp; Burp Suite</span></div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <h3>🛡 OWASP ZAP</h3>
+        <p>1. Open ZAP → <strong>Automated Scan</strong></p>
+        <p>2. Target URL: <code>http://127.0.0.1:5000</code></p>
+        <p>3. Run Active Scan — detects SQLi and XSS automatically.</p>
+        <p>4. Authenticated scan: use Form-Based Auth on <code>/login</code></p>
+        <div class="code-block">zap-cli quick-scan \
+  --self-contained \
+  http://127.0.0.1:5000</div>
+      </div>
+      <div>
+        <h3>🔧 Burp Suite</h3>
+        <p>1. Configure browser proxy → <code>127.0.0.1:8080</code></p>
+        <p>2. Browse to <code>http://127.0.0.1:5000</code></p>
+        <p>3. Right-click login POST → Send to Intruder → fuzz username</p>
+        <p>4. Enumerate <code>/note/1</code> through <code>/note/10</code> via Intruder</p>
+        <div class="code-block">Target: http://127.0.0.1:5000
+Scanner: Active Scan all endpoints</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{# Additional vulnerability modules section #}
+<h2 style="font-family:var(--display);color:var(--amber);margin:2rem 0 1rem;letter-spacing:.08em">ADVANCED MODULES</h2>
+<div class="grid-3">
+  <div class="card"><div class="card-header"><span class="card-title">06_jwt.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">JWT ATTACKS</span><h3 style="margin-top:.75rem">JWT Lab</h3>
+    <p>Weak secret brute-force, alg:none bypass, RS256→HS256 confusion.</p>
+    <a href="/jwt-login" class="btn btn-red" style="font-size:.78rem">Test JWT</a>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">07_upload.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">FILE UPLOAD</span><h3 style="margin-top:.75rem">Unrestricted Upload</h3>
+    <p>No filetype validation. Upload webshells, path traversal via filename.</p>
+    <a href="/upload" class="btn btn-red" style="font-size:.78rem">Test Upload</a>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">08_ssrf.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">SSRF</span><h3 style="margin-top:.75rem">Server-Side Request Forgery</h3>
+    <p>Server fetches attacker-controlled URLs. Access cloud metadata, internal services.</p>
+    <a href="/ssrf" class="btn btn-red" style="font-size:.78rem">Test SSRF</a>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">09_crypto.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">WEAK CRYPTO</span><h3 style="margin-top:.75rem">Sensitive Data Exposure</h3>
+    <p>MD5/SHA1 password hashing, plain text storage, no encryption at rest.</p>
+    <a href="/crypto" class="btn btn-red" style="font-size:.78rem">Test Crypto</a>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">10_xxe.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">XXE</span><h3 style="margin-top:.75rem">XML External Entity</h3>
+    <p>XML parser resolves external entities — read local files, SSRF via XML.</p>
+    <a href="/xxe" class="btn btn-red" style="font-size:.78rem">Test XXE</a>
+  </div></div>
+</div>
+<div class="grid-3" style="margin-top:1rem">
+  <div class="card"><div class="card-header"><span class="card-title">11_cmd_injection.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">CMD INJECTION</span><h3 style="margin-top:.75rem">Command Injection</h3>
+    <p>User input passed to shell=True subprocess. Chain OS commands with ; | && operators.</p>
+    <a href="/cmd-injection" class="btn btn-red" style="font-size:.78rem">Test Cmd Injection</a>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">12_api_bola.vuln</span></div><div class="card-body">
+    <span class="vuln-badge">BOLA / MASS ASSIGN</span><h3 style="margin-top:.75rem">API Vulnerabilities</h3>
+    <p>Unauthenticated REST API, no ownership checks, and mass assignment allowing privilege escalation.</p>
+    <a href="/api-lab" class="btn btn-red" style="font-size:.78rem">Test API Lab</a>
+  </div></div>
+</div>

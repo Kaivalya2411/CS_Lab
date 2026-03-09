@@ -1,0 +1,9 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}Error — VulnLab{% endblock %}
+{% block content %}
+<div style="max-width:500px;margin:4rem auto;text-align:center">
+  <h1 style="color:var(--red);font-size:3rem">ERR</h1>
+  <p style="color:var(--text);margin:1rem 0">{{ msg }}</p>
+  <a href="/" class="btn btn-green">← Back to Lab</a>
+</div>
+{% endblock %}

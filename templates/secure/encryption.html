@@ -1,0 +1,65 @@
+{% extends "secure/base.html" %}
+{% block title %}Encryption Playground{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>ENCRYPTION PLAYGROUND</h1><span class="info-badge">SECURITY TOOL</span></div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Cipher Lab</span></div>
+    <div class="card-body">
+      <form method="POST" action="/encryption">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group"><label>PLAINTEXT</label><input type="text" name="text" placeholder="Secret message..."></div>
+        <div class="form-group"><label>KEY</label><input type="text" name="key" placeholder="encryption key" value="mykey"></div>
+        <div class="form-group"><label>METHOD</label>
+          <select name="method">
+            <option value="xor">XOR Cipher (WEAK)</option>
+            <option value="rot13">ROT13 (NOT encryption)</option>
+            <option value="b64">Base64 (NOT encryption)</option>
+            <option value="aes">AES-256-CBC (STRONG)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-green">ENCRYPT →</button>
+      </form>
+      {% if result %}
+      <hr>
+      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.5rem">
+        <h3 style="margin:0">{{ result.method }}</h3>
+        <span class="{% if result.safe %}fix-badge{% else %}vuln-badge{% endif %}">{% if result.safe %}✓ SECURE{% else %}✗ INSECURE{% endif %}</span>
+      </div>
+      <div class="code-block {% if not result.safe %}red{% endif %}" style="word-break:break-all">{{ result.encrypted }}</div>
+      <div class="alert {% if result.safe %}alert-green{% else %}alert-red{% endif %}" style="font-size:.8rem">{{ result.weakness }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Encryption Decision Tree</span></div>
+    <div class="card-body">
+      <div class="code-block" style="font-size:.75rem">WHAT DO YOU NEED?
+
+Passwords          → Argon2id / bcrypt / PBKDF2
+                     NEVER encrypt passwords!
+
+Data at rest       → AES-256-GCM (authenticated)
+                     AWS KMS / Azure Key Vault
+
+Data in transit    → TLS 1.3 (never SSL/TLS 1.0-1.1)
+
+Digital signatures → Ed25519 / RSA-PSS-4096
+
+Key exchange       → ECDH (X25519)
+
+File encryption    → AES-256-GCM or ChaCha20-Poly1305
+
+Hashing (data)     → SHA-256 / SHA-3
+
+Token signing      → RS256 (JWT) or HS256 w/ 256-bit secret
+
+NEVER USE:
+✗ MD5, SHA1 for security
+✗ DES, 3DES, RC4
+✗ ECB mode (patterns preserved)
+✗ Custom encryption algorithms</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

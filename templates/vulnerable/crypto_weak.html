@@ -1,0 +1,40 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}Weak Crypto — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// VULNERABILITY MODULE 09</div>
+  <h1>WEAK CRYPTOGRAPHY</h1>
+  <span class="vuln-badge">SENSITIVE DATA EXPOSURE</span>
+</div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-red"></div><span class="card-title">Hash Generator — broken algorithms</span></div>
+    <div class="card-body">
+      <form method="POST" action="/crypto">
+        <div class="form-group"><label>TEXT TO HASH</label><input type="text" name="text" placeholder="password123"></div>
+        <div class="form-group"><label>ALGORITHM</label>
+          <select name="algo" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:.6rem;width:100%;font-family:var(--mono)">
+            <option value="md5">MD5 (BROKEN — crackable instantly)</option>
+            <option value="sha1">SHA1 (BROKEN — collision attacks)</option>
+            <option value="sha256_no_salt">SHA256 no salt (rainbow tables work)</option>
+            <option value="plain">Plain text (no hashing!)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-red">HASH IT</button>
+      </form>
+      {% if result %}<div class="code-block red" style="margin-top:1rem;word-break:break-all">{{ result }}</div>
+      <p style="font-size:.8rem">Try cracking this at <a href="https://crackstation.net" target="_blank">crackstation.net</a></p>{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">DB passwords (plain text storage)</span></div>
+    <div class="card-body">
+      <table>
+        <tr><th>Username</th><th>Password (plain text!)</th></tr>
+        {% for u in users %}<tr><td>{{ u.username }}</td><td style="color:var(--red)">{{ u.password }}</td></tr>{% endfor %}
+      </table>
+      <div class="alert alert-red" style="margin-top:1rem;font-size:.8rem">These passwords can be cracked in milliseconds using rainbow tables because they're MD5 unsalted or plain text.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

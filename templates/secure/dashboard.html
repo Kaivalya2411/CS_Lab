@@ -1,0 +1,37 @@
+{% extends "secure/base.html" %}
+{% block title %}Dashboard — Secure{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>SECURE DASHBOARD</h1><span class="fix-badge">✓ SESSION HARDENED</span><span class="fix-badge" style="margin-left:.5rem">✓ ROLE FROM DB</span></div>
+<div class="alert alert-green">Logged in as <strong>{{ user.username }}</strong> ({{ user.role }}). Role is re-verified from database on every admin request.</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Your Notes (ownership enforced)</span></div>
+    <div class="card-body">
+      {% for n in notes %}
+      <div style="padding:.6rem 0;border-bottom:1px solid var(--border)">
+        <a href="/note/{{ n.id }}">{{ n.title }}</a>
+        <span style="color:var(--dim);font-size:.75rem;margin-left:.5rem">[{% if n.is_private %}private{% else %}public{% endif %}]</span>
+      </div>
+      {% else %}<p>No notes.</p>{% endfor %}
+      <div class="alert alert-blue" style="margin-top:1rem;font-size:.8rem">Try <a href="/note/1">/note/1</a> as alice → 403 Forbidden (IDOR blocked).</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Your Activity (Audit Log)</span></div>
+    <div class="card-body">
+      {% if audit_log %}
+      <table>
+        <tr><th>Time</th><th>Action</th><th>Detail</th></tr>
+        {% for log in audit_log %}
+        <tr>
+          <td style="color:var(--dim);font-size:.75rem">{{ log.ts[11:19] }}</td>
+          <td style="color:{% if 'SUCCESS' in log.action %}var(--green){% elif 'FAIL' in log.action or 'BLOCK' in log.action %}var(--red){% else %}var(--amber){% endif %}">{{ log.action }}</td>
+          <td style="font-size:.8rem">{{ log.detail }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}<p>No activity yet.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

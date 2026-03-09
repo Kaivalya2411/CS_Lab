@@ -1,0 +1,23 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}Admin — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>ADMIN PANEL</h1><span class="vuln-badge">BROKEN AUTH — ROLE FROM COOKIE</span></div>
+<div class="alert alert-red">You accessed the admin panel. Role was read from the session cookie — not re-validated from the database.</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">users table — ALL columns including plain-text passwords and PII</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>ID</th><th>Username</th><th>Password (plain text!)</th><th>Email</th><th>Role</th><th>SSN</th><th>Credit Card</th></tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td><td>{{ u.username }}</td>
+        <td style="color:var(--red)">{{ u.password }}</td><td>{{ u.email }}</td>
+        <td style="color:{% if u.role=='admin' %}var(--red){% else %}var(--blue){% endif %}">{{ u.role }}</td>
+        <td style="color:var(--amber)">{{ u.ssn }}</td>
+        <td style="color:var(--amber)">{{ u.credit_card }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

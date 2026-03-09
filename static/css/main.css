@@ -1,0 +1,258 @@
+/* ==========================================================================
+   VulnLab — Main Stylesheet
+   Shared by both vulnerable (port 5000) and secure (port 5001) apps.
+   Nav accent colours are controlled by Jinja2 CSS variables injected
+   from each app's base template (vulnerable/base.html, secure/base.html).
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+/* --------------------------------------------------------------------------
+   Design tokens
+   -------------------------------------------------------------------------- */
+:root {
+  --bg:      #080c10;
+  --surface: #0d1117;
+  --border:  #1e2d3d;
+  --green:   #00ff88;
+  --red:     #ff3355;
+  --amber:   #ffb700;
+  --blue:    #00aaff;
+  --text:    #c9d1d9;
+  --dim:     #6e7681;
+  --mono:    'Share Tech Mono', 'Courier New', Courier, monospace;
+  --display: 'Orbitron', 'Courier New', Courier, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Reset
+   -------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(0,255,136,.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(0,170,255,.04) 0%, transparent 50%);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(0,0,0,.03) 2px, rgba(0,0,0,.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+a { color: var(--green); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* --------------------------------------------------------------------------
+   Navigation
+   -------------------------------------------------------------------------- */
+nav {
+  border-bottom: 1px solid var(--border);
+  background: rgba(13,17,23,.97);
+  backdrop-filter: blur(8px);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav-brand {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1rem;
+  color: var(--green);
+  padding: 1rem 1.2rem 1rem 0;
+  letter-spacing: .1em;
+  border-right: 1px solid var(--border);
+  margin-right: 1rem;
+  text-shadow: 0 0 20px rgba(0,255,136,.5);
+}
+nav a {
+  padding: .9rem .6rem;
+  color: var(--dim);
+  font-size: .82rem;
+  letter-spacing: .04em;
+  transition: color .2s;
+}
+nav a:hover { color: var(--green); text-decoration: none; }
+.nav-user  { color: var(--blue) !important; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: .5rem; }
+.nav-mode {
+  font-size: .65rem;
+  padding: .15rem .5rem;
+  border-radius: 2px;
+  letter-spacing: .08em;
+  margin-right: .75rem;
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+.container { max-width: 1150px; margin: 0 auto; padding: 2rem; }
+
+/* --------------------------------------------------------------------------
+   Card
+   -------------------------------------------------------------------------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+.card-header {
+  background: var(--border);
+  padding: .6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .75rem;
+  color: var(--dim);
+}
+.dot        { width: 10px; height: 10px; border-radius: 50%; }
+.dot-red    { background: var(--red);   }
+.dot-amber  { background: var(--amber); }
+.dot-green  { background: var(--green); }
+.card-title { margin-left: .5rem; color: var(--text); font-size: .8rem; }
+.card-body  { padding: 1.5rem; }
+
+/* --------------------------------------------------------------------------
+   Badges
+   -------------------------------------------------------------------------- */
+.fix-badge  { display:inline-block; background:rgba(0,255,136,.1); border:1px solid var(--green); color:var(--green);  font-size:.7rem; padding:.15rem .5rem; border-radius:2px; letter-spacing:.08em; }
+.vuln-badge { display:inline-block; background:rgba(255,51,85,.1);  border:1px solid var(--red);   color:var(--red);    font-size:.7rem; padding:.15rem .5rem; border-radius:2px; letter-spacing:.08em; }
+.info-badge { display:inline-block; background:rgba(0,170,255,.1);  border:1px solid var(--blue);  color:var(--blue);   font-size:.7rem; padding:.15rem .5rem; border-radius:2px; letter-spacing:.08em; }
+.tag        { display:inline-block; font-size:.65rem; padding:.1rem .4rem; border-radius:2px; letter-spacing:.06em; margin:.1rem; }
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+label { display:block; color:var(--dim); font-size:.8rem; margin-bottom:.35rem; letter-spacing:.05em; }
+input[type=text],
+input[type=password],
+input[type=email],
+textarea,
+select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .9rem;
+  padding: .6rem .8rem;
+  border-radius: 3px;
+  outline: none;
+  transition: border-color .2s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(0,255,136,.1);
+}
+.form-group { margin-bottom: 1.2rem; }
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-block;
+  padding: .6rem 1.4rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: .85rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: all .2s;
+  background: transparent;
+}
+.btn-green { color: var(--green); }
+.btn-green:hover { background: rgba(0,255,136,.1); box-shadow: 0 0 15px rgba(0,255,136,.2); }
+.btn-red   { color: var(--red);   }
+.btn-red:hover   { background: rgba(255,51,85,.1); }
+.btn-blue  { color: var(--blue);  }
+.btn-blue:hover  { background: rgba(0,170,255,.1); }
+.btn-amber { color: var(--amber); }
+.btn-amber:hover { background: rgba(255,183,0,.1); }
+
+/* --------------------------------------------------------------------------
+   Alerts
+   -------------------------------------------------------------------------- */
+.alert { padding:.8rem 1rem; border-radius:3px; margin-bottom:1rem; font-size:.85rem; display:flex; align-items:flex-start; gap:.5rem; }
+.alert-red   { background:rgba(255,51,85,.1);  border:1px solid rgba(255,51,85,.3);  color:var(--red);   }
+.alert-green { background:rgba(0,255,136,.1);  border:1px solid rgba(0,255,136,.3);  color:var(--green); }
+.alert-amber { background:rgba(255,183,0,.1);  border:1px solid rgba(255,183,0,.3);  color:var(--amber); }
+.alert-blue  { background:rgba(0,170,255,.1);  border:1px solid rgba(0,170,255,.3);  color:var(--blue);  }
+
+/* --------------------------------------------------------------------------
+   Code blocks
+   -------------------------------------------------------------------------- */
+.code-block {
+  background: #010409;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: 3px;
+  padding: 1rem;
+  font-size: .8rem;
+  overflow-x: auto;
+  color: var(--green);
+  margin: .8rem 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.code-block.red   { border-left-color: var(--red);   color: var(--red);   }
+.code-block.blue  { border-left-color: var(--blue);  color: var(--blue);  }
+.code-block.amber { border-left-color: var(--amber); color: var(--amber); }
+
+/* --------------------------------------------------------------------------
+   Tables
+   -------------------------------------------------------------------------- */
+table   { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th      { background: var(--border); padding: .6rem .8rem; text-align: left; color: var(--dim); font-weight: normal; letter-spacing: .05em; }
+td      { padding: .6rem .8rem; border-bottom: 1px solid rgba(30,45,61,.5); }
+tr:hover td { background: rgba(255,255,255,.02); }
+
+/* --------------------------------------------------------------------------
+   Typography
+   -------------------------------------------------------------------------- */
+h1 { font-family: var(--display); font-size: 1.4rem; color: var(--green); margin-bottom: .5rem; letter-spacing: .1em; }
+h2 { font-family: var(--display); font-size: 1rem;   color: var(--text);  margin-bottom: 1rem; }
+h3 { color: var(--amber); font-size: .9rem; margin-bottom: .75rem; letter-spacing: .05em; }
+p  { line-height: 1.7; color: var(--dim); font-size: .88rem; margin-bottom: .75rem; }
+
+/* --------------------------------------------------------------------------
+   Grid
+   -------------------------------------------------------------------------- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+@media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+/* --------------------------------------------------------------------------
+   Misc utilities
+   -------------------------------------------------------------------------- */
+hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+.check-pass { color: var(--green); }
+.check-fail { color: var(--red);   }
+.progress-bar  { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: .5rem 0; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+.sev-critical { color: var(--red);   }
+.sev-high     { color: var(--amber); }
+.sev-medium   { color: #ffaa00;      }
+.sev-low      { color: var(--blue);  }
+.sev-info     { color: var(--dim);   }

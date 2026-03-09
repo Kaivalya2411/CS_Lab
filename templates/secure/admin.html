@@ -1,0 +1,35 @@
+{% extends "secure/base.html" %}
+{% block title %}Admin — Secure{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>SECURE ADMIN</h1><span class="fix-badge">✓ ROLE RE-VALIDATED FROM DB</span></div>
+<div class="alert alert-green">Role verified from database — not from cookie. Cookie forgery won't work.</div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header"><span class="card-title">Users (safe columns only — no passwords or PII)</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th></tr>
+      {% for u in users %}
+      <tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.email }}</td>
+        <td style="color:{% if u.role=='admin' %}var(--amber){% else %}var(--blue){% endif %}">{{ u.role }}</td></tr>
+      {% endfor %}
+    </table>
+    <div class="alert alert-green" style="margin-top:1rem;font-size:.8rem">No passwords, SSNs, or credit cards — principle of least privilege.</div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">Recent Audit Events</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>Time</th><th>IP</th><th>Action</th><th>Detail</th></tr>
+      {% for log in logs %}
+      <tr>
+        <td style="color:var(--dim);font-size:.75rem">{{ log.ts[11:19] }}</td>
+        <td style="color:var(--dim)">{{ log.ip }}</td>
+        <td style="color:{% if 'SUCCESS' in log.action %}var(--green){% elif 'FAIL' in log.action or 'BLOCK' in log.action %}var(--red){% else %}var(--amber){% endif %}">{{ log.action }}</td>
+        <td>{{ log.detail }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

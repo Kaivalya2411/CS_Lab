@@ -1,0 +1,37 @@
+{% extends "secure/base.html" %}
+{% block title %}CVE Lookup{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>CVE LOOKUP</h1><span class="info-badge">VULNERABILITY DATABASE</span></div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Search CVEs</span></div>
+  <div class="card-body">
+    <form method="POST" action="/cve-lookup" style="display:flex;gap:1rem">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="text" name="query" value="{{ query }}" placeholder="Search by CVE ID, name, or component..." style="flex:1">
+      <button type="submit" class="btn btn-green">SEARCH</button>
+    </form>
+  </div>
+</div>
+{% set display = results if results else all_cves %}
+{% for cve in display %}
+<div class="card">
+  <div class="card-header">
+    <div class="dot dot-{% if cve.cvss >= 9 %}red{% elif cve.cvss >= 7 %}amber{% else %}green{% endif %}"></div>
+    <span class="card-title">{{ cve.cve }} — {{ cve.name }}</span>
+    <span class="tag" style="margin-left:auto;background:{% if cve.cvss >= 9 %}rgba(255,51,85,.15){% elif cve.cvss >= 7 %}rgba(255,183,0,.15){% else %}rgba(0,170,255,.15){% endif %};color:{% if cve.cvss >= 9 %}var(--red){% elif cve.cvss >= 7 %}var(--amber){% else %}var(--blue){% endif %};border:1px solid currentColor;font-size:.7rem;padding:.15rem .5rem;border-radius:2px">CVSS {{ cve.cvss }}</span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <p style="color:var(--text)">{{ cve.desc }}</p>
+        <p>Component: <span style="color:var(--amber)">{{ cve.component }}</span></p>
+      </div>
+      <div>
+        <h3>Fix / Mitigation</h3>
+        <div class="code-block" style="font-size:.8rem">{{ cve.fix }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

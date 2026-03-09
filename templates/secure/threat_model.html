@@ -1,0 +1,61 @@
+{% extends "secure/base.html" %}
+{% block title %}Threat Model — STRIDE{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>THREAT MODEL — STRIDE</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">STRIDE is Microsoft's threat modeling methodology. Select a component and which STRIDE threats apply, then document mitigating controls. Use this during architecture reviews or when writing threat models for interviews.</div>
+<div class="grid-3" style="margin-bottom:2rem">
+  {% for name, d in stride.items() %}
+  <div class="card" style="border-color:{{ d.color }}22">
+    <div class="card-header" style="background:{{ d.color }}11"><span style="font-size:1.1rem">{{ d.icon }}</span><span class="card-title" style="color:{{ d.color }}">{{ name }}</span></div>
+    <div class="card-body">
+      <p style="font-size:.82rem">{{ d.desc }}</p>
+      <h3 style="color:{{ d.color }};margin-top:.5rem">Controls</h3>
+      {% for c in d.controls %}<div style="font-size:.78rem;color:var(--dim);padding:.2rem 0;border-bottom:1px solid var(--border)">→ {{ c }}</div>{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Build a Threat Model Finding</span></div>
+  <div class="card-body">
+    <form method="POST" action="/threat-model">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-2">
+        <div class="form-group"><label>COMPONENT / ASSET BEING MODELED</label><input type="text" name="component" placeholder="e.g. Login API, S3 Bucket, JWT Service" value="{{ component or '' }}"></div>
+        <div class="form-group"><label>NOTES / ATTACK SCENARIO</label><input type="text" name="notes" placeholder="Describe the threat scenario..."></div>
+      </div>
+      <div class="form-group"><label>APPLICABLE STRIDE THREATS</label>
+        <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-top:.3rem">
+          {% for name, d in stride.items() %}
+          <label style="display:flex;align-items:center;gap:.4rem;color:{{ d.color }};cursor:pointer;font-size:.85rem">
+            <input type="checkbox" name="threats" value="{{ name }}" style="width:auto">{{ d.icon }} {{ name }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-green">GENERATE FINDINGS →</button>
+    </form>
+  </div>
+</div>
+{% if findings %}
+<h2 style="font-family:var(--display);color:var(--amber);margin:2rem 0 1rem;font-size:1rem;letter-spacing:.08em">THREAT MODEL FINDINGS</h2>
+{% for f in findings %}
+<div class="card" style="border-color:{{ f.data.color }}33">
+  <div class="card-header" style="background:{{ f.data.color }}11">
+    <span style="font-size:1rem">{{ f.data.icon }}</span>
+    <span class="card-title" style="color:{{ f.data.color }}">{{ f.threat }}</span>
+    <span style="margin-left:.5rem;color:var(--dim);font-size:.8rem">→ {{ f.component }}</span>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <h3>Threat Description</h3><p>{{ f.data.desc }}</p>
+        {% if f.notes %}<h3>Attack Scenario</h3><p style="color:var(--text)">{{ f.notes }}</p>{% endif %}
+      </div>
+      <div><h3>Recommended Controls</h3>{% for c in f.data.controls %}<div style="padding:.3rem 0;border-bottom:1px solid var(--border);color:var(--dim);font-size:.82rem">✓ {{ c }}</div>{% endfor %}</div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

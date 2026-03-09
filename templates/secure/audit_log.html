@@ -1,0 +1,25 @@
+{% extends "secure/base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>AUDIT LOG</h1><span class="info-badge">NEW FEATURE</span><span class="fix-badge" style="margin-left:.5rem">✓ ADMIN ONLY</span></div>
+<div class="alert alert-blue">All security events recorded. The vulnerable app has zero logging — attacks are invisible.</div>
+<div class="card">
+  <div class="card-header"><div class="dot dot-green"></div><span class="card-title">All events</span></div>
+  <div class="card-body">
+    {% if logs %}
+    <table>
+      <tr><th>ID</th><th>Timestamp</th><th>IP</th><th>Action</th><th>Detail</th></tr>
+      {% for log in logs %}
+      <tr>
+        <td style="color:var(--dim)">{{ log.id }}</td>
+        <td style="color:var(--dim);font-size:.75rem">{{ log.ts[:19] }}</td>
+        <td style="color:var(--dim)">{{ log.ip }}</td>
+        <td style="color:{% if 'SUCCESS' in log.action %}var(--green){% elif 'FAIL' in log.action or 'BLOCK' in log.action %}var(--red){% else %}var(--amber){% endif %}">{{ log.action }}</td>
+        <td>{{ log.detail }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No events yet. Try logging in, failing logins, or accessing restricted notes.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

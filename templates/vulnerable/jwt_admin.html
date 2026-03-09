@@ -1,0 +1,22 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}JWT Admin — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>JWT ADMIN ACCESS</h1><span class="vuln-badge">JWT FORGED SUCCESSFULLY</span></div>
+<div class="alert alert-red">Admin access granted via JWT. Payload accepted without proper validation.</div>
+<div class="card" style="margin-bottom:1.5rem">
+  <div class="card-header"><span class="card-title">Decoded JWT Payload</span></div>
+  <div class="card-body"><div class="code-block red">{{ payload }}</div></div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">All Users (via JWT admin access)</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>ID</th><th>Username</th><th>Password (plain!)</th><th>Role</th></tr>
+      {% for u in users %}
+      <tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td style="color:var(--red)">{{ u.password }}</td>
+        <td style="color:{% if u.role=='admin' %}var(--red){% else %}var(--blue){% endif %}">{{ u.role }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

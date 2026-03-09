@@ -1,0 +1,24 @@
+{% extends "vulnerable/base.html" %}
+{% block title %}Note {{ note.id }} — VulnLab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem">
+  <div style="color:var(--dim);font-size:.75rem;letter-spacing:.15em;margin-bottom:.5rem">// VULNERABILITY MODULE 04</div>
+  <h1>NOTE #{{ note.id }}</h1><span class="vuln-badge">IDOR — NO OWNERSHIP CHECK</span>
+</div>
+<div class="alert alert-red">You accessed note #{{ note.id }}. No authorization check was performed. {% if note.is_private %}This note is marked PRIVATE.{% endif %}</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">GET /note/{{ note.id }}</span></div>
+  <div class="card-body">
+    <h2>{{ note.title }}</h2>
+    <p style="color:var(--text);margin-top:.5rem">{{ note.content }}</p>
+    <hr>
+    <p>owner user_id: <span style="color:var(--amber)">{{ note.user_id }}</span> | private: <span style="color:{% if note.is_private %}var(--red){% else %}var(--green){% endif %}">{{ note.is_private }}</span></p>
+  </div>
+</div>
+<div style="margin-top:1rem;display:flex;gap:.75rem;flex-wrap:wrap">
+  <a href="/note/1" class="btn btn-red">Note 1 (Admin)</a>
+  <a href="/note/2" class="btn btn-amber">Note 2 (Alice)</a>
+  <a href="/note/3" class="btn btn-amber">Note 3 (Bob)</a>
+  <a href="/note/4" class="btn btn-green">Note 4 (Public)</a>
+</div>
+{% endblock %}

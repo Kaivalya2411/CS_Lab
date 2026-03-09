@@ -1,0 +1,29 @@
+{% extends "vulnerable/base.html" %}
+{% block nav_accent     %}var(--blue){% endblock %}
+{% block nav_mode_color %}var(--green){% endblock %}
+{% block nav_mode_text  %}var(--green){% endblock %}
+{% block nav_mode_bg    %}rgba(0,255,136,.1){% endblock %}
+{% block nav_mode_label %}✓ SECURE{% endblock %}
+{% block nav_port_label %}<span style="color:var(--green);font-size:.72rem;letter-spacing:.08em">✓ PORT 5001</span>{% endblock %}
+{% block nav_links %}
+<a href="/">Home</a>
+<a href="/login">Login</a>
+<a href="/search">Search</a>
+<a href="/comment">Comments</a>
+<a href="/compare">Compare</a>
+<a href="/jwt-analyzer">JWT</a>
+<a href="/hash-analyzer">Hashes</a>
+<a href="/encryption">Crypto</a>
+<a href="/cve-lookup">CVEs</a>
+<a href="/cloud-security">Cloud</a>
+<a href="/recon">Recon</a>
+<a href="/threat-model">STRIDE</a>
+<a href="/risk-calculator">Risk</a>
+<a href="/compliance">Compliance</a>
+<a href="/code-review">CodeRev</a>
+<a href="/incident-response">IR</a>
+<a href="/api-lab">API</a>
+<a href="/pentest-report">Report</a>
+<a href="/password-checker">PwdCheck</a>
+{% if session.user %}<a href="/dashboard">Dashboard</a><a href="/admin">Admin</a>{% endif %}
+{% endblock %}

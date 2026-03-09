@@ -1,0 +1,29 @@
+{% extends "secure/base.html" %}
+{% block title %}Security Headers{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>SECURITY HEADERS</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">These headers are added to <strong>every response</strong> via <code>@app.after_request</code>. The vulnerable app sets none of these.</div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  {% for name, desc in headers_info %}
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">{{ name }}</span></div>
+    <div class="card-body"><p>{{ desc }}</p></div>
+  </div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">Implementation</span></div>
+  <div class="card-body">
+    <div class="code-block">@app.after_request
+def set_security_headers(response):
+    response.headers['X-Content-Type-Options']  = 'nosniff'
+    response.headers['X-Frame-Options']         = 'DENY'
+    response.headers['X-XSS-Protection']        = '1; mode=block'
+    response.headers['Referrer-Policy']         = 'strict-origin-when-cross-origin'
+    response.headers['Permissions-Policy']      = 'geolocation=(), microphone=(), camera=()'
+    response.headers['Content-Security-Policy'] = "default-src 'self'; ..."
+    return response</div>
+    <p style="margin-top:.75rem">Open browser DevTools → Network tab → click any request → Response Headers to verify.</p>
+  </div>
+</div>
+{% endblock %}

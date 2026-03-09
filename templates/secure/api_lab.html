@@ -1,0 +1,63 @@
+{% extends "secure/base.html" %}
+{% block title %}Secure API Lab{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>SECURE API LAB</h1><span class="fix-badge">✓ TOKEN AUTH</span><span class="fix-badge" style="margin-left:.5rem">✓ BOLA PREVENTED</span><span class="fix-badge" style="margin-left:.5rem">✓ MASS ASSIGN BLOCKED</span></div>
+<div class="alert alert-green">This API requires authentication via <code>X-API-Token</code> header. All resources enforce ownership. Role cannot be set by the caller.</div>
+<div class="grid-2" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Step 1 — Get an API Token</span></div>
+    <div class="card-body">
+      <div class="code-block" style="font-size:.8rem">POST /api/v1/auth
+Content-Type: application/json
+
+{"username": "alice", "password": "Alice$ecure!77"}
+
+# Response:
+{"token": "a3f9c...", "expires_in": 3600}</div>
+      <div class="code-block" style="font-size:.8rem"># Using curl:
+curl -X POST http://localhost:5001/api/v1/auth \
+  -H "Content-Type: application/json" \
+  -d '{"username":"alice","password":"Alice$ecure!77"}'</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div class="dot dot-green"></div><span class="card-title">Step 2 — Use the Token</span></div>
+    <div class="card-body">
+      <div class="code-block" style="font-size:.8rem"># Get your own profile (only yours):
+curl http://localhost:5001/api/v1/me \
+  -H "X-API-Token: &lt;your_token&gt;"
+
+# Get your notes (only yours):
+curl http://localhost:5001/api/v1/notes \
+  -H "X-API-Token: &lt;your_token&gt;"
+
+# Try to read another user's note → 403:
+curl http://localhost:5001/api/v1/notes/1 \
+  -H "X-API-Token: &lt;alice_token&gt;"
+# → {"error": "Forbidden — not your resource"}</div>
+    </div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><span class="card-title">API Security Controls Applied</span></div>
+  <div class="card-body">
+    <table>
+      <tr><th>Method</th><th>Endpoint</th><th>Auth Required</th><th>Access Control</th></tr>
+      <tr><td style="color:var(--blue)">POST</td><td>/api/v1/auth</td><td>Credentials</td><td style="color:var(--green)">Issues token — PBKDF2 verified</td></tr>
+      <tr><td style="color:var(--green)">GET</td><td>/api/v1/me</td><td style="color:var(--green)">✓ Token</td><td style="color:var(--green)">Own profile only — no PII</td></tr>
+      <tr><td style="color:var(--green)">GET</td><td>/api/v1/notes</td><td style="color:var(--green)">✓ Token</td><td style="color:var(--green)">Own notes only</td></tr>
+      <tr><td style="color:var(--amber)">PUT</td><td>/api/v1/notes/:id</td><td style="color:var(--green)">✓ Token</td><td style="color:var(--green)">Ownership verified — 403 if not yours</td></tr>
+      <tr><td style="color:var(--red)">DELETE</td><td>/api/v1/notes/:id</td><td style="color:var(--green)">✓ Token</td><td style="color:var(--green)">Ownership verified — 403 if not yours</td></tr>
+    </table>
+    <div class="code-block" style="margin-top:1.5rem;font-size:.8rem"># Key fix — ownership check before every operation:
+note = db.execute("SELECT * FROM notes WHERE id=?", (nid,)).fetchone()
+if note['user_id'] != g.api_user['id'] and g.api_user['role'] != 'admin':
+    log_audit(ip, 'BOLA_BLOCKED', f"user {g.api_user['id']} tried note {nid}")
+    return jsonify({'error': 'Forbidden — not your resource'}), 403
+
+# Mass assignment prevention — role NEVER accepted from caller:
+# username = data.get('username')  ← OK
+# role     = data.get('role')      ← NEVER do this!</div>
+  </div>
+</div>
+{% endblock %}

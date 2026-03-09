@@ -1,0 +1,26 @@
+{% extends "secure/base.html" %}
+{% block title %}Cloud Security Checklist{% endblock %}
+{% block content %}
+<div style="margin:2rem 0 1.5rem"><h1>CLOUD SECURITY CHECKLIST</h1><span class="info-badge">NEW FEATURE</span></div>
+<div class="alert alert-blue">Use this checklist during cloud security audits or architecture reviews. Covers AWS, Azure, GCP, and universal best practices.</div>
+{% for provider, items in checklist.items() %}
+<div class="card">
+  <div class="card-header">
+    <div class="dot dot-{% if provider=='AWS' %}amber{% elif provider=='Azure' %}blue{% elif provider=='GCP' %}green{% else %}green{% endif %}"></div>
+    <span class="card-title">{{ provider }} Security Controls</span>
+  </div>
+  <div class="card-body">
+    <table>
+      <tr><th>Control</th><th>Description</th><th>Severity</th></tr>
+      {% for name, desc, sev in items %}
+      <tr>
+        <td style="color:var(--text);font-size:.82rem;min-width:180px">{{ name }}</td>
+        <td style="color:var(--dim);font-size:.8rem">{{ desc }}</td>
+        <td><span class="tag" style="background:{% if sev=='CRITICAL' %}rgba(255,51,85,.15){% elif sev=='HIGH' %}rgba(255,183,0,.15){% else %}rgba(0,170,255,.15){% endif %};color:{% if sev=='CRITICAL' %}var(--red){% elif sev=='HIGH' %}var(--amber){% else %}var(--blue){% endif %};border:1px solid currentColor">{{ sev }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
