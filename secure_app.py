@@ -290,10 +290,12 @@ from modules.secure_app_modules.code_review       import code_review_bp
 from modules.secure_app_modules.pentest_report    import pentest_report_bp
 from modules.secure_app_modules.recon             import recon_bp
 from modules.secure_app_modules.secure_api        import secure_api_bp
+from modules.secure_app_modules.role_checklists   import role_checklists_bp
 
 for bp in [jwt_analyzer_bp, hash_analyzer_bp, encryption_bp, cloud_security_bp,
            cve_lookup_bp, incident_response_bp, threat_model_bp, risk_calculator_bp,
-           compliance_bp, code_review_bp, pentest_report_bp, recon_bp, secure_api_bp]:
+           compliance_bp, code_review_bp, pentest_report_bp, recon_bp, secure_api_bp,
+           role_checklists_bp]:
     app.register_blueprint(bp)
 
 # ── Global CSRF gate (excludes JSON API endpoints) ─────────────────────────

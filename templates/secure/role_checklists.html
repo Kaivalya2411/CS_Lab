@@ -1,0 +1,376 @@
+{% extends "secure/base.html" %}
+{% block title %}Role-Based Security Checklists{% endblock %}
+
+{% block extra_styles %}
+/* ── Role card grid ── */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: .75rem;
+  margin-bottom: 2rem;
+}
+.role-card {
+  padding: .8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--mono);
+  text-align: left;
+  transition: all .2s;
+  color: var(--dim);
+}
+.role-card:hover  { background: rgba(255,255,255,.03); color: var(--text); }
+.role-card.active { border-color: currentColor; background: rgba(255,255,255,.04); }
+.role-card .rc-icon  { font-size: 1.4rem; display: block; margin-bottom: .4rem; }
+.role-card .rc-name  { font-size: .78rem; font-weight: 600; letter-spacing: .04em; display: block; }
+.role-card .rc-badge { font-size: .62rem; letter-spacing: .07em; margin-top: .3rem; display: inline-block;
+                        padding: .1rem .4rem; border-radius: 2px; border: 1px solid currentColor; }
+
+/* ── Meta bar ── */
+.meta-bar {
+  display: flex; gap: 1.5rem; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+}
+.meta-bar .meta-desc { flex: 1; color: var(--dim); font-size: .83rem; line-height: 1.6; min-width: 200px; }
+.meta-bar .meta-certs { font-size: .78rem; }
+.meta-bar .meta-certs strong { color: var(--text); display: block; margin-bottom: .3rem; letter-spacing: .05em; }
+.meta-bar .meta-certs span   { display: inline-block; background: rgba(0,170,255,.08);
+                                 border: 1px solid rgba(0,170,255,.25); color: var(--blue);
+                                 border-radius: 2px; padding: .1rem .45rem; margin: .15rem .15rem 0 0; font-size: .72rem; }
+
+/* ── Stats row ── */
+.stats-row { display: flex; gap: .75rem; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center; }
+.stat-pill {
+  display: flex; align-items: center; gap: .4rem;
+  padding: .28rem .75rem; border-radius: 20px; font-size: .74rem; border: 1px solid currentColor;
+}
+
+/* ── Controls bar ── */
+.ctrl-bar { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+.ctrl-bar select, .ctrl-bar input {
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  font-family: var(--mono); font-size: .82rem; padding: .4rem .7rem;
+  border-radius: 3px; outline: none; transition: border-color .2s;
+}
+.ctrl-bar select:focus, .ctrl-bar input:focus { border-color: var(--green); }
+.ctrl-bar input { flex: 1; min-width: 200px; }
+
+/* ── Checklist rows ── */
+.cl-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 3fr 90px 90px 40px;
+  gap: .6rem; align-items: start;
+  padding: .75rem .75rem;
+  border-bottom: 1px solid rgba(30,45,61,.5);
+  transition: background .15s;
+}
+.cl-row:hover  { background: rgba(255,255,255,.02); }
+.cl-row.done   { opacity: .4; }
+.cl-row.done .cl-name { text-decoration: line-through; }
+.cl-row.hidden-row { display: none; }
+
+.cl-num  { color: var(--dim); font-size: .76rem; padding-top: .15rem; }
+.cl-name { color: var(--text); font-size: .84rem; font-weight: 600; }
+.cl-desc { color: var(--dim); font-size: .80rem; line-height: 1.55; }
+.cl-sev  { text-align: center; }
+.cl-freq { text-align: center; }
+.cl-chk  input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--green); }
+
+.sev-tag, .freq-tag {
+  display: inline-block; font-size: .67rem; padding: .14rem .42rem;
+  border-radius: 2px; border: 1px solid currentColor; letter-spacing: .04em; white-space: nowrap;
+}
+.freq-tag { color: var(--dim); border-color: var(--border); font-size: .65rem; }
+
+/* ── Progress ── */
+.prog-wrap { margin-bottom: 1.25rem; }
+.prog-label { display: flex; justify-content: space-between; font-size: .76rem; color: var(--dim); margin-bottom: .3rem; }
+#prog-fill  { background: var(--green); transition: width .3s; }
+
+/* ── Quick action buttons ── */
+.qa-bar { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
+
+#no-results { display: none; color: var(--dim); font-size: .85rem; padding: 2rem; text-align: center; }
+
+@media (max-width: 768px) {
+  .cl-row { grid-template-columns: 24px 1fr 40px; }
+  .cl-desc, .cl-freq, .cl-sev { display: none; }
+}
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div style="margin: 2rem 0 1.25rem">
+  <h1>ROLE-BASED SECURITY CHECKLISTS</h1>
+  <p style="color:var(--dim);font-size:.84rem;margin-top:.4rem">
+    {{ role_meta|length }} roles · {{ checklist|length + 150 }}+ total checks ·
+    Covers SOC, Pentest, AppSec, CISO, Risk, Audit, IS Audit &amp; Cloud Security
+  </p>
+</div>
+
+<!-- Role selector grid -->
+<div class="role-grid">
+{% for role, m in role_meta.items() %}
+<button class="role-card {% if role == selected %}active{% endif %}"
+        style="{% if role == selected %}color:{{ m.color }};border-color:{{ m.color }};{% endif %}"
+        onclick="switchRole('{{ role }}')">
+  <span class="rc-icon">{{ m.icon }}</span>
+  <span class="rc-name">{{ role }}</span>
+  <span class="rc-badge" style="color:{{ m.color }};border-color:{{ m.color }}">{{ m.badge }}</span>
+</button>
+{% endfor %}
+</div>
+
+<!-- Hidden form for server switch -->
+<form method="POST" action="/role-checklists" id="role-form" style="display:none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="role" id="role-input" value="{{ selected }}">
+</form>
+
+<!-- Role meta bar -->
+<div class="meta-bar">
+  <div style="font-size:2rem;flex-shrink:0">{{ meta.icon }}</div>
+  <div class="meta-desc">
+    <strong style="color:var(--text);font-size:.9rem;display:block;margin-bottom:.35rem;letter-spacing:.05em">
+      {{ selected }}
+      <span class="rc-badge" style="color:{{ meta.color }};border-color:{{ meta.color }};margin-left:.5rem;vertical-align:middle">{{ meta.badge }}</span>
+    </strong>
+    {{ meta.desc }}
+  </div>
+  <div class="meta-certs" style="min-width:200px">
+    <strong>RECOMMENDED CERTIFICATIONS</strong>
+    {% for cert in meta.certs %}
+    <span>{{ cert }}</span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Severity + frequency stats -->
+<div class="stats-row">
+  <span class="stat-pill" style="color:var(--red)">
+    <span id="cnt-critical">{{ counts.CRITICAL }}</span> CRITICAL
+  </span>
+  <span class="stat-pill" style="color:var(--amber)">
+    <span id="cnt-high">{{ counts.HIGH }}</span> HIGH
+  </span>
+  <span class="stat-pill" style="color:var(--blue)">
+    <span id="cnt-medium">{{ counts.MEDIUM }}</span> MEDIUM
+  </span>
+  <span class="stat-pill" style="color:var(--dim);margin-left:auto">
+    <span id="cnt-total">{{ checklist|length }}</span> TOTAL
+  </span>
+</div>
+
+<!-- Progress bar -->
+<div class="prog-wrap">
+  <div class="prog-label">
+    <span>COMPLETION PROGRESS</span>
+    <span id="prog-text">0 / {{ checklist|length }} checked</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+</div>
+
+<!-- Controls -->
+<div class="ctrl-bar">
+  <input type="text" id="search-box" placeholder="🔍  Search checks..." oninput="filterRows()">
+  <select id="sev-filter" onchange="filterRows()">
+    <option value="ALL">All Severities</option>
+    <option value="CRITICAL">Critical only</option>
+    <option value="HIGH">High only</option>
+    <option value="MEDIUM">Medium only</option>
+  </select>
+  <select id="freq-filter" onchange="filterRows()">
+    <option value="ALL">All Frequencies</option>
+    {% for freq in freq_counts.keys() %}
+    <option value="{{ freq }}">{{ freq }} ({{ freq_counts[freq] }})</option>
+    {% endfor %}
+  </select>
+  <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--dim);cursor:pointer;margin:0">
+    <input type="checkbox" id="hide-done" onchange="filterRows()" style="accent-color:var(--green)">
+    Hide completed
+  </label>
+</div>
+
+<!-- Checklist table -->
+<div class="card">
+  <div class="card-header">
+    <div class="dot dot-green"></div>
+    <span class="card-title">{{ selected }} — Security Checklist</span>
+    <span style="margin-left:auto;font-size:.7rem;color:var(--dim)" id="visible-count">
+      Showing {{ checklist|length }} of {{ checklist|length }}
+    </span>
+  </div>
+  <div style="padding:0">
+
+    <!-- Table header -->
+    <div style="display:grid;grid-template-columns:32px 1fr 3fr 90px 90px 40px;gap:.6rem;
+                padding:.45rem .75rem;background:var(--border);font-size:.7rem;color:var(--dim);letter-spacing:.05em">
+      <div>#</div><div>CHECK</div><div>WHAT TO DO / VERIFY</div>
+      <div style="text-align:center">SEV</div>
+      <div style="text-align:center">FREQ</div>
+      <div>✓</div>
+    </div>
+
+    <div id="checklist-body">
+    {% for check, detail, freq, sev in checklist %}
+    {% set sev_color = 'var(--red)' if sev=='CRITICAL' else ('var(--amber)' if sev=='HIGH' else 'var(--blue)') %}
+    <div class="cl-row" data-sev="{{ sev }}" data-freq="{{ freq }}">
+      <div class="cl-num">{{ loop.index }}</div>
+      <div class="cl-name">{{ check }}</div>
+      <div class="cl-desc">{{ detail }}</div>
+      <div class="cl-sev">
+        <span class="sev-tag" style="color:{{ sev_color }}">{{ sev }}</span>
+      </div>
+      <div class="cl-freq">
+        <span class="freq-tag">{{ freq }}</span>
+      </div>
+      <div class="cl-chk">
+        <input type="checkbox" onchange="updateProgress(this)" title="Mark as done">
+      </div>
+    </div>
+    {% endfor %}
+    </div>
+    <div id="no-results">No checks match your filter.</div>
+  </div>
+</div>
+
+<!-- Quick actions -->
+<div class="qa-bar">
+  <button class="btn btn-green"  onclick="checkAll()">✓ Check All Visible</button>
+  <button class="btn btn-red"    onclick="clearAll()">✗ Clear All</button>
+  <button class="btn btn-amber"  onclick="exportChecked()">⬇ Export Checked</button>
+  <button class="btn btn-blue"   onclick="copyVisible()">📋 Copy Visible</button>
+  <button class="btn btn-green"  onclick="printChecklist()" style="margin-left:auto">🖨 Print / PDF</button>
+</div>
+
+<!-- Print styles -->
+<style>
+@media print {
+  nav, .role-grid, .meta-bar .meta-certs, .ctrl-bar, .qa-bar,
+  .prog-wrap, .stats-row, #role-form { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important;
+    font-family: Arial, sans-serif !important; font-size: 10pt !important; }
+  .card { border: 1px solid #ccc !important; background: #fff !important; }
+  .card-header { background: #eee !important; color: #000 !important; }
+  .meta-bar { background: #f9f9f9 !important; border: 1px solid #ccc !important; }
+  .meta-bar .meta-desc { color: #333 !important; }
+  .cl-row { border-bottom: 1px solid #ddd !important; break-inside: avoid; page-break-inside: avoid; }
+  .cl-name { color: #000 !important; }
+  .cl-desc { color: #444 !important; }
+  .cl-num  { color: #888 !important; }
+  .freq-tag { color: #555 !important; border-color: #bbb !important; }
+  .cl-chk  { display: none !important; }
+  .cl-row.done { opacity: 1 !important; }
+  @page { margin: 1.5cm; size: A4; }
+}
+</style>
+
+<script>
+let currentRole = "{{ selected }}";
+
+function switchRole(role) {
+  document.getElementById('role-input').value = role;
+  document.getElementById('role-form').submit();
+}
+
+function updateProgress(cb) {
+  const rows  = document.querySelectorAll('.cl-row');
+  const done  = document.querySelectorAll('.cl-row input:checked').length;
+  const total = rows.length;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = done + ' / ' + total + ' checked';
+  if (cb) cb.closest('.cl-row').classList.toggle('done', cb.checked);
+  filterRows();
+}
+
+function filterRows() {
+  const q        = document.getElementById('search-box').value.toLowerCase();
+  const sevF     = document.getElementById('sev-filter').value;
+  const freqF    = document.getElementById('freq-filter').value;
+  const hideDone = document.getElementById('hide-done').checked;
+  const rows     = document.querySelectorAll('.cl-row');
+  let visible    = 0;
+
+  rows.forEach(row => {
+    const name  = row.querySelector('.cl-name').textContent.toLowerCase();
+    const desc  = row.querySelector('.cl-desc').textContent.toLowerCase();
+    const sev   = row.dataset.sev;
+    const freq  = row.dataset.freq;
+    const isDone= row.querySelector('input').checked;
+
+    const show = (!q    || name.includes(q) || desc.includes(q))
+              && (sevF  === 'ALL' || sev  === sevF)
+              && (freqF === 'ALL' || freq === freqF)
+              && (!hideDone || !isDone);
+
+    row.classList.toggle('hidden-row', !show);
+    if (show) visible++;
+  });
+
+  const total = rows.length;
+  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+  document.getElementById('visible-count').textContent =
+    'Showing ' + visible + ' of ' + total;
+}
+
+function checkAll() {
+  document.querySelectorAll('.cl-row:not(.hidden-row) input').forEach(cb => {
+    cb.checked = true; cb.closest('.cl-row').classList.add('done');
+  });
+  updateProgress(null);
+}
+
+function clearAll() {
+  document.querySelectorAll('.cl-row input').forEach(cb => {
+    cb.checked = false; cb.closest('.cl-row').classList.remove('done');
+  });
+  updateProgress(null);
+}
+
+function exportChecked() {
+  const items = [];
+  document.querySelectorAll('.cl-row').forEach(row => {
+    if (row.querySelector('input').checked) {
+      items.push(
+        '[' + row.dataset.sev + '] [' + row.dataset.freq + '] ' +
+        row.querySelector('.cl-name').textContent.trim() + '\n   ' +
+        row.querySelector('.cl-desc').textContent.trim()
+      );
+    }
+  });
+  if (!items.length) { alert('No items checked yet.'); return; }
+  const blob = new Blob(
+    ['Role: ' + currentRole + '\nChecked: ' + items.length + ' items\n\n' + items.join('\n\n')],
+    { type: 'text/plain' }
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'checklist-' + currentRole.toLowerCase().replace(/[\s/]+/g,'-') + '.txt';
+  a.click();
+}
+
+function copyVisible() {
+  const lines = [];
+  document.querySelectorAll('.cl-row:not(.hidden-row)').forEach(row => {
+    const done = row.querySelector('input').checked ? '✓' : '○';
+    lines.push(
+      done + ' [' + row.dataset.sev + '] ' +
+      row.querySelector('.cl-name').textContent.trim() + '\n   ' +
+      row.querySelector('.cl-desc').textContent.trim()
+    );
+  });
+  navigator.clipboard.writeText(lines.join('\n\n')).then(() => {
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = orig, 1500);
+  });
+}
+
+function printChecklist() { window.print(); }
+</script>
+{% endblock %}
